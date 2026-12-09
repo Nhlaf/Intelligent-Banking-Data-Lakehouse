@@ -1,0 +1,12 @@
+app:
+  environment: development
+  timezone: UTC
+  snapshot_dir: data/gold
+quality:
+  fail_on_critical: true
+  reject_rate_warning: 0.05
+  reject_rate_critical: 0.20
+spark:
+  master: local[2]
+  shuffle_partitions: 4
+  driver_memory: 2g

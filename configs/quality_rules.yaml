@@ -1,0 +1,12 @@
+money:
+  nonnegative: true
+foreign_keys:
+  customers: [accounts.customer_id, loans.customer_id]
+  branches: [accounts.branch_id, loans.branch_id]
+  accounts: [transactions.account_id]
+  channels: [transactions.channel_id]
+enumerations:
+  transaction.direction: [credit, debit]
+  transaction.status: [posted, pending, reversed]
+  transaction.currency: [ZAR]
+  transaction.transaction_type: [deposit, withdrawal, payment, transfer, fee]

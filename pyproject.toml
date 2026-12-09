@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "banking-lakehouse"
+version = "0.1.0"
+description = "Intelligent Banking Data Lakehouse & AI Analytics Platform"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "pyspark==3.5.7",
+  "delta-spark==3.2.1",
+  "faker==37.12.0",
+  "duckdb==1.4.2",
+  "fastapi==0.115.12",
+  "uvicorn[standard]==0.34.2",
+  "streamlit==1.45.1",
+  "langgraph==0.6.10",
+  "langchain-core==0.3.79",
+  "groq==0.31.1",
+  "sqlglot==27.29.0",
+  "pydantic-settings==2.11.0",
+  "pyyaml==6.0.3",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==8.4.2",
+  "pytest-cov==7.0.0",
+  "httpx==0.28.1",
+  "ruff==0.14.9",
+]
+
+[project.scripts]
+banking-lakehouse = "scripts.run_pipeline:main"
+generate-banking-data = "scripts.generate_data:main"
+verify-banking-lakehouse = "scripts.verify_lakehouse:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["banking_lakehouse*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

@@ -1,0 +1,101 @@
+# Implementation Status
+
+Last updated: 2026-12-09
+
+## Environment
+
+- Host observed: Linux 6.8 (GitHub Codespaces container), not the Windows PowerShell host specified in the plan.
+- Python: 3.12.12 available at `/usr/bin/python3.12`; 3.14.2 is also installed and is not the project runtime.
+- Java: SDKMAN Java 21.0.13.0 and Java 25.0.5.0.2; Java 17 was not found.
+- Docker: daemon available; Docker Compose v5.6.1 available.
+- Memory: 7.8 GiB; disk: 19 GiB available.
+- Git: clean baseline at `bede625`.
+
+## Phase 0 - Environment, lock and scaffold
+
+Status: implemented and tested
+
+Completed:
+- Read the complete implementation plan.
+- Inspected toolchain and repository state.
+- Created the specified repository directories.
+- Added dependency manifests, environment template, configuration and source package scaffold.
+- Created `.venv` with Python 3.12.3 via virtualenv.
+- Installed all locked runtime and development dependencies.
+- Added Java 17.0.21.1.2-amzn via SDKMAN and used it for Spark smoke tests.
+- Verified CLI `--help` commands.
+- Verified PySpark 3.5.7 and delta-spark 3.2.1 start successfully and `spark.range(3).count()` returns 3.
+
+Next:
+- No core implementation blockers remain.
+- Optional n8n, Databricks, Kafka, Airflow, dbt and AWS work remain environment-gated.
+
+## Phase 1 - Synthetic data generator
+
+Status: implemented and tested
+
+- Generated deterministic seeded small-profile CSV data.
+- Verified 100 customers, 150 accounts, 5,000 base transactions, 50 loans, 10 branches and 6 channels.
+- Verified valid account, customer, branch and channel foreign keys.
+- Added separate quality-demo records for duplicate, missing FK, negative amount, invalid enum/currency and malformed timestamp.
+- Tests: `5 passed` across Phase 0 and generation unit tests.
+
+## Phase 2 - Bronze Delta
+
+Status: implemented and tested
+
+- Added explicit raw string schemas and ingestion metadata.
+- Wrote genuine Delta tables for all entities.
+- Confirmed `_delta_log` exists.
+- Verified rerun idempotency with a 5,005-row transaction fixture.
+- Integration test: `1 passed`.
+
+## Phases 3-5 - Silver, Gold and publication
+
+Status: implemented and tested
+
+- Implemented Silver casts, validity, FK filtering and deterministic duplicate handling.
+- Implemented customer SCD2 fields, account/branch/channel/date dimensions and transaction/loan facts.
+- Implemented daily, channel and loan aggregate marts.
+- Exported Gold snapshots to versioned Parquet.
+- Built read-only DuckDB serving database and atomic manifest.
+- Verified published counts: 5,000 transactions, 50 loan snapshots, 365 daily rows, 6 channel rows and 12 loan-summary rows.
+- Pipeline failure handling preserves the previous publication when a build fails.
+
+## Phases 6-8 - API, dashboard and automation
+
+Status: implemented and locally tested
+
+- Added FastAPI health, readiness, analytics and report routes.
+- Added Streamlit dashboard with executive, transaction, channel, loan, quality and AI sections.
+- Added an actual LangGraph `StateGraph` mock-provider agent.
+- Added SQLGlot/allowlist SQL guard tests.
+- Added importable n8n daily KPI and quality alert workflow JSON.
+- n8n Docker/manual execution remains unverified because no n8n runtime was started.
+- Docker Compose configuration is valid.
+
+## Phase 9 - DevOps and documentation
+
+Status: implemented and tested
+
+- Added Dockerfile, Compose core profile, `.env.example`, CI workflow and project documentation.
+- Ruff lint: all checks passed.
+- Complete test suite: `10 passed`, `1` deprecation warning.
+- Final generation/pipeline/verification command sequence passed.
+
+## Phase 10 - Advanced extensions
+
+Status: planned
+
+- Databricks notebooks: not created and not verified.
+- CDC: not implemented.
+- Kafka: not implemented.
+- Airflow: not implemented.
+- dbt: not implemented.
+- AWS: not provisioned and no paid resources used.
+
+## Remaining user actions
+
+- Start FastAPI and Streamlit using the README commands.
+- Optionally provide credentials only if live Groq, n8n notifications or cloud deployment are requested.
+- No administrator action or paid cloud resource is required for the core application.

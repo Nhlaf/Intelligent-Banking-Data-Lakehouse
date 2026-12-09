@@ -1,0 +1,29 @@
+services:
+  pipeline:
+    build: .
+    environment:
+      DATA_ROOT: /app/data
+      PYSPARK_PYTHON: /usr/local/bin/python
+      PYSPARK_DRIVER_PYTHON: /usr/local/bin/python
+    volumes:
+      - ./data:/app/data
+    command: ["python", "-m", "scripts.run_pipeline", "--data-root", "/app/data"]
+
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATA_ROOT: /app/data
+      LLM_PROVIDER: mock
+    volumes:
+      - ./data:/app/data:ro
+    command: ["python", "-m", "uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+  dashboard:
+    build: .
+    ports:
+      - "127.0.0.1:8501:8501"
+    volumes:
+      - ./data:/app/data:ro
+    command: ["python", "-m", "streamlit", "run", "dashboard/app.py", "--server.address", "0.0.0.0", "--server.port", "8501"]

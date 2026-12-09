@@ -1,2 +1,93 @@
 # Intelligent-Banking-Data-Lakehouse
-An end-to-end banking data lakehouse and AI analytics platform using PySpark, Delta Lake, Databricks, dimensional modelling, LangGraph, n8n and cloud technologies.
+
+An end-to-end portfolio lakehouse demonstrating synthetic South African banking analytics with PySpark, Delta Lake, dimensional modelling, DuckDB, FastAPI, Streamlit and LangGraph.
+
+> This repository uses generated demonstration data. It is not a production banking system and does not reconcile a complete ledger or provide financial advice.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[Synthetic ZAR CSV] --> B[PySpark Bronze]
+  B --> C[Delta Bronze]
+  C --> D[Silver validation and quality]
+  D --> E[Gold dimensions and facts]
+  E --> F[Spark Parquet snapshot]
+  F --> G[Read-only DuckDB]
+  G --> H[FastAPI]
+  G --> I[Streamlit]
+  G --> J[LangGraph aggregate SQL agent]
+  H --> K[n8n local reports]
+```
+
+## Stack
+
+- Python 3.12
+- PySpark 3.5.7 / Delta Lake 3.2.1
+- DuckDB 1.4.2
+- FastAPI / Pydantic
+- Streamlit
+- LangGraph / SQLGlot
+- Docker Compose
+- Faker for deterministic synthetic records
+
+## Quickstart
+
+```bash
+virtualenv -p /usr/bin/python3.12 .venv
+.venv/bin/python -m pip install -r requirements.txt -r requirements-dev.txt
+.venv/bin/python -m pip install -e .
+cp .env.example .env
+
+.venv/bin/python -m scripts.generate_data --profile small --quality-demo
+.venv/bin/python -m scripts.run_pipeline --data-root data
+.venv/bin/python -m scripts.verify_lakehouse --data-root data
+.venv/bin/python -m pytest -q
+.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal:
+
+```bash
+.venv/bin/python -m streamlit run dashboard/app.py --server.address 127.0.0.1
+```
+
+Set `JAVA_HOME` to Java 17 and `PYSPARK_PYTHON`/`PYSPARK_DRIVER_PYTHON` to `.venv/bin/python` for Spark execution.
+
+## Data
+
+The small profile generates:
+
+| Entity | Rows |
+|---|---:|
+| Customers | 100 |
+| Accounts | 150 |
+| Transactions | 5,000 |
+| Loans | 50 |
+| Branches | 10 |
+| Channels | 6 |
+
+Each transaction is one account-side event. Credits are deposit/transfer-biased in synthetic generation, while net flow is credits minus debits. Gross volume is the sum of absolute positive posted amounts. Fees are reported separately.
+
+## Metrics
+
+- `gross_volume_cents`: sum of posted transaction amounts
+- `net_flow_cents`: posted credits minus posted debits
+- `fee_cents`: sum of posted fee cents
+- `outstanding_loans_cents`: sum of current synthetic loan snapshots
+
+## Security
+
+No credentials are stored in this repository. `.env` is ignored. The SQL agent uses a table allowlist and AST validation, and execution uses a read-only DuckDB connection with memory and thread limits. PII/credentials must not be sent to a live provider.
+
+## Verified Result
+
+The current small quality-demo run publishes:
+
+- 5,000 fact transactions
+- 50 loan snapshot rows
+- 365 daily transaction rows
+- 6 channel rows
+- 12 loan summary rows
+
+Live n8n, Databricks, Kafka and cloud deployment are optional and remain explicitly environment-gated.
