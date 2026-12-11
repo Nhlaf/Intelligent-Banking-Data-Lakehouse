@@ -1,6 +1,8 @@
 services:
   pipeline:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
     environment:
       DATA_ROOT: /app/data
       PYSPARK_PYTHON: /usr/local/bin/python
@@ -8,9 +10,12 @@ services:
     volumes:
       - ./data:/app/data
     command: ["python", "-m", "scripts.run_pipeline", "--data-root", "/app/data"]
+    restart: "no"
 
   api:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.api
     ports:
       - "127.0.0.1:8000:8000"
     environment:
@@ -19,14 +24,30 @@ services:
     volumes:
       - ./data:/app/data:ro
     command: ["python", "-m", "uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      - pipeline
 
   dashboard:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
     ports:
       - "127.0.0.1:8501:8501"
     volumes:
       - ./data:/app/data:ro
     command: ["python", "-m", "streamlit", "run", "dashboard/app.py", "--server.address", "0.0.0.0", "--server.port", "8501"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
   n8n:
     profiles: ["n8n"]

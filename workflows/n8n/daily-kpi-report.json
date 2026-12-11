@@ -10,7 +10,15 @@
       "position": [240, 300]
     },
     {
-      "parameters": {"url": "http://host.docker.internal:8000/api/v1/overview", "options": {"timeout": 30000}},
+      "parameters": {"rule": {"interval": [{"field": "cronExpression", "expression": "0 8 * * *"}]}},
+      "id": "schedule",
+      "name": "Daily Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 220]
+    },
+    {
+      "parameters": {"url": "={{$env.API_BASE_URL}}/api/v1/overview", "sendHeaders": true, "headerParameters": {"parameters": [{"name": "X-Idempotency-Key", "value": "={{'daily-kpi-' + $now.toISODate()}}"}]}, "options": {"timeout": 30000}},
       "id": "api",
       "name": "Fetch KPI Overview",
       "type": "n8n-nodes-base.httpRequest",
@@ -19,7 +27,8 @@
     }
   ],
   "connections": {
-    "Manual Trigger": {"main": [[{"node": "Fetch KPI Overview", "type": "main", "index": 0}]]}
+    "Manual Trigger": {"main": [[{"node": "Fetch KPI Overview", "type": "main", "index": 0}]]},
+    "Daily Schedule": {"main": [[{"node": "Fetch KPI Overview", "type": "main", "index": 0}]]}
   },
   "active": false,
   "settings": {"executionOrder": "v1"}

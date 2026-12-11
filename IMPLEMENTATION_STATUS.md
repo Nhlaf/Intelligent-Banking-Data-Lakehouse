@@ -115,6 +115,10 @@ Status: planned
 
 - Full pytest suite: `24 passed`, `1` Starlette deprecation warning.
 - Ruff: all checks passed.
+- DeepEval 4.3.7 installed and imported successfully; package-enabled judge execution remains credential-gated.
+- API and dashboard container images built from a pinned local wheelhouse. Containerized API and dashboard health endpoints passed at loopback ports.
+- Containerized mock LangGraph channel query passed and returned 6 aggregate warehouse rows.
+- n8n canonical workflow JSON includes restored schedule, manual and webhook triggers, configurable `API_BASE_URL`, and approval/rejection normalization. A clean final runtime import is the next continuation step.
 
 - n8n 1.116.2: container and `/healthz` verified; six JSON workflows imported; manual execution results: AI summary, pipeline failure, quality, report approval and unusual-transaction workflows executed successfully. Direct report endpoint returned HTTP 200.
 - dbt: dbt-core 1.9.8 and dbt-duckdb 1.9.4 installed. `dbt build` passed 3 models and 6 tests against the published DuckDB snapshot.

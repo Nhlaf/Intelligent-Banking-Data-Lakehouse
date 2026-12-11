@@ -10,7 +10,15 @@
       "position": [240, 300]
     },
     {
-      "parameters": {"url": "http://host.docker.internal:8000/api/v1/quality", "options": {"timeout": 30000}},
+      "parameters": {"rule": {"interval": [{"field": "cronExpression", "expression": "0 */6 * * *"}]}},
+      "id": "schedule",
+      "name": "Quality Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 220]
+    },
+    {
+      "parameters": {"url": "={{$env.API_BASE_URL}}/api/v1/quality", "sendHeaders": true, "headerParameters": {"parameters": [{"name": "X-Idempotency-Key", "value": "={{'quality-' + $now.toISODate()}}"}]}, "options": {"timeout": 30000}},
       "id": "quality",
       "name": "Fetch Quality",
       "type": "n8n-nodes-base.httpRequest",
@@ -28,6 +36,7 @@
   ],
   "connections": {
     "Manual Trigger": {"main": [[{"node": "Fetch Quality", "type": "main", "index": 0}]]},
+    "Quality Schedule": {"main": [[{"node": "Fetch Quality", "type": "main", "index": 0}]]},
     "Fetch Quality": {"main": [[{"node": "Quality Breach", "type": "main", "index": 0}]]}
   },
   "active": false,

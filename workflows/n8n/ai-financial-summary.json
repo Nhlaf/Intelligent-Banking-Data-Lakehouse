@@ -10,9 +10,18 @@
       "position": [240, 300]
     },
     {
+      "parameters": {"httpMethod": "POST", "path": "ai-financial-summary", "responseMode": "lastNode"},
+      "id": "webhook",
+      "webhookId": "6c4a7f8a-51da-4b44-9a20-61cc8df7bd21",
+      "name": "AI Summary Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 220]
+    },
+    {
       "parameters": {
         "method": "POST",
-        "url": "http://host.docker.internal:8000/api/v1/analytics/ask",
+        "url": "={{$env.API_BASE_URL}}/api/v1/analytics/ask",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{JSON.stringify({question: 'Summarize transaction trends and channel activity'})}}",
@@ -26,7 +35,8 @@
     }
   ],
   "connections": {
-    "Manual Trigger": {"main": [[{"node": "Ask Mock Agent", "type": "main", "index": 0}]]}
+    "Manual Trigger": {"main": [[{"node": "Ask Mock Agent", "type": "main", "index": 0}]]},
+    "AI Summary Webhook": {"main": [[{"node": "Ask Mock Agent", "type": "main", "index": 0}]]}
   },
   "active": false,
   "settings": {"executionOrder": "v1"}

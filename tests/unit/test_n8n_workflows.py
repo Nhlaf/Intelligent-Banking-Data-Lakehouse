@@ -12,3 +12,7 @@ def test_all_n8n_workflows_are_valid_and_have_manual_trigger() -> None:
         assert workflow["nodes"]
         node_types = {node["type"] for node in workflow["nodes"]}
         assert "n8n-nodes-base.manualTrigger" in node_types
+        assert not any(
+            node.get("parameters", {}).get("url", "").startswith("http://host.docker.internal")
+            for node in workflow["nodes"]
+        )

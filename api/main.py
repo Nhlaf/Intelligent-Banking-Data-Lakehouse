@@ -44,8 +44,16 @@ def transaction_trends() -> dict:
         raise HTTPException(status_code=503, detail="Published snapshot is unavailable")
     con = duckdb.connect(str(DATABASE), read_only=True)
     try:
-        rows = con.execute("SELECT * FROM mart_daily_transactions ORDER BY snapshot_date").fetchdf()
-        return {"rows": json.loads(rows.to_json(orient="records", date_format="iso"))}
+        cursor = con.execute("SELECT * FROM mart_daily_transactions ORDER BY snapshot_date")
+        columns = [description[0] for description in cursor.description]
+        rows = [
+            {
+                column: value.isoformat() if hasattr(value, "isoformat") else value
+                for column, value in zip(columns, row)
+            }
+            for row in cursor.fetchall()
+        ]
+        return {"rows": rows}
     finally:
         con.close()
 
@@ -56,8 +64,13 @@ def customer_segments() -> dict:
         raise HTTPException(status_code=503, detail="Published snapshot is unavailable")
     con = duckdb.connect(str(DATABASE), read_only=True)
     try:
-        rows = con.execute("SELECT segment, COUNT(*) AS customer_count FROM dim_customer WHERE is_current GROUP BY segment ORDER BY customer_count DESC").fetchdf()
-        return {"rows": json.loads(rows.to_json(orient="records", date_format="iso"))}
+        cursor = con.execute("SELECT segment, COUNT(*) AS customer_count FROM dim_customer WHERE is_current GROUP BY segment ORDER BY customer_count DESC")
+        columns = [description[0] for description in cursor.description]
+        rows = [
+            {column: value for column, value in zip(columns, row)}
+            for row in cursor.fetchall()
+        ]
+        return {"rows": rows}
     finally:
         con.close()
 
@@ -68,8 +81,13 @@ def loans_summary() -> dict:
         raise HTTPException(status_code=503, detail="Published snapshot is unavailable")
     con = duckdb.connect(str(DATABASE), read_only=True)
     try:
-        rows = con.execute("SELECT * FROM mart_loan_summary ORDER BY outstanding_cents DESC").fetchdf()
-        return {"rows": json.loads(rows.to_json(orient="records", date_format="iso"))}
+        cursor = con.execute("SELECT * FROM mart_loan_summary ORDER BY outstanding_cents DESC")
+        columns = [description[0] for description in cursor.description]
+        rows = [
+            {column: value.isoformat() if hasattr(value, "isoformat") else value for column, value in zip(columns, row)}
+            for row in cursor.fetchall()
+        ]
+        return {"rows": rows}
     finally:
         con.close()
 

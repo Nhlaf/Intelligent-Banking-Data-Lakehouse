@@ -1,0 +1,9 @@
+fastapi==0.115.12
+uvicorn[standard]==0.34.2
+duckdb==1.4.2
+pydantic-settings==2.11.0
+langgraph==0.6.10
+langchain-core==0.3.79
+groq==0.31.1
+sqlglot==27.29.0
+pyyaml==6.0.3

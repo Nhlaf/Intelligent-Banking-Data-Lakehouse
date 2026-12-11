@@ -10,7 +10,15 @@
       "position": [240, 300]
     },
     {
-      "parameters": {"url": "http://host.docker.internal:8000/api/v1/overview", "options": {"timeout": 30000}},
+      "parameters": {"rule": {"interval": [{"field": "cronExpression", "expression": "0 * * * *"}]}},
+      "id": "schedule",
+      "name": "Unusual Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 220]
+    },
+    {
+      "parameters": {"url": "={{$env.API_BASE_URL}}/api/v1/overview", "sendHeaders": true, "headerParameters": {"parameters": [{"name": "X-Idempotency-Key", "value": "={{'unusual-' + $now.toISODate()}}"}]}, "options": {"timeout": 30000}},
       "id": "overview",
       "name": "Fetch Overview",
       "type": "n8n-nodes-base.httpRequest",
@@ -28,6 +36,7 @@
   ],
   "connections": {
     "Manual Trigger": {"main": [[{"node": "Fetch Overview", "type": "main", "index": 0}]]},
+    "Unusual Schedule": {"main": [[{"node": "Fetch Overview", "type": "main", "index": 0}]]},
     "Fetch Overview": {"main": [[{"node": "No Transactions", "type": "main", "index": 0}]]}
   },
   "active": false,

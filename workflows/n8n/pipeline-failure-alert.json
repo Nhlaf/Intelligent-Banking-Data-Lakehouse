@@ -10,7 +10,15 @@
       "position": [240, 300]
     },
     {
-      "parameters": {"url": "http://host.docker.internal:8000/api/v1/pipeline/runs", "options": {"timeout": 30000}},
+      "parameters": {"rule": {"interval": [{"field": "cronExpression", "expression": "*/30 * * * *"}]}},
+      "id": "schedule",
+      "name": "Pipeline Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 220]
+    },
+    {
+      "parameters": {"url": "={{$env.API_BASE_URL}}/api/v1/pipeline/runs", "sendHeaders": true, "headerParameters": {"parameters": [{"name": "X-Idempotency-Key", "value": "={{'pipeline-' + $now.toISODate()}}"}]}, "options": {"timeout": 30000}},
       "id": "runs",
       "name": "Fetch Pipeline Runs",
       "type": "n8n-nodes-base.httpRequest",
@@ -28,6 +36,7 @@
   ],
   "connections": {
     "Manual Trigger": {"main": [[{"node": "Fetch Pipeline Runs", "type": "main", "index": 0}]]},
+    "Pipeline Schedule": {"main": [[{"node": "Fetch Pipeline Runs", "type": "main", "index": 0}]]},
     "Fetch Pipeline Runs": {"main": [[{"node": "No Run Metadata", "type": "main", "index": 0}]]}
   },
   "active": false,

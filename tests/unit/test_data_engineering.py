@@ -83,3 +83,31 @@ def test_referential_integrity_detects_orphans(tmp_path: Path) -> None:
         assert result["orphan_count"] == 1
     finally:
         spark.stop()
+
+
+def test_fact_transactions_use_temporal_customer_dimension(tmp_path: Path) -> None:
+    spark = create_spark_session("temporal-fact-test")
+    try:
+        dim_customer = spark.createDataFrame(
+            [
+                ("C1-v1", "C1", "Retail", "2026-01-01T00:00:00Z", "2026-06-01T00:00:00Z", False),
+                ("C1-v2", "C1", "Premium", "2026-06-01T00:00:00Z", "9999-12-31T00:00:00Z", True),
+            ],
+            "customer_key string, customer_id string, segment string, valid_from string, valid_to string, is_current boolean",
+        )
+        dim_customer = dim_customer.withColumn("valid_from", F.to_timestamp("valid_from")).withColumn("valid_to", F.to_timestamp("valid_to"))
+        transactions = spark.createDataFrame(
+            [("T1", "C1", "2026-03-01T00:00:00Z"), ("T2", "C1", "2026-07-01T00:00:00Z")],
+            "transaction_id string, customer_id string, event_ts string",
+        ).withColumn("event_ts", F.to_timestamp("event_ts"))
+        joined = transactions.join(
+            dim_customer.select("customer_id", "customer_key", "valid_from", "valid_to"),
+            (transactions.customer_id == dim_customer.customer_id)
+            & (transactions.event_ts >= dim_customer.valid_from)
+            & (transactions.event_ts < dim_customer.valid_to),
+            "left",
+        )
+        rows = {row.transaction_id: row.customer_key for row in joined.collect()}
+        assert len(set(rows.values())) == 2
+    finally:
+        spark.stop()

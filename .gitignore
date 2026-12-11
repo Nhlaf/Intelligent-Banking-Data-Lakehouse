@@ -236,3 +236,4 @@ metastore_db/
 derby.log
 *.duckdb
 *.duckdb.wal
+.docker/wheelhouse/

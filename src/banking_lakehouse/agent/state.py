@@ -18,3 +18,5 @@ class AgentState(TypedDict, total=False):
     approval_required: bool
     approval_status: Literal["pending", "approved", "rejected"]
     thread_id: str
+    evaluation: dict
+    observability: dict

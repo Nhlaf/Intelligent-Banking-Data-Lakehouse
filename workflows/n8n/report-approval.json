@@ -10,16 +10,26 @@
       "position": [240, 300]
     },
     {
-      "parameters": {"conditions": {"options": {"caseSensitive": true}, "conditions": [{"leftValue": "={{$json.approved}}", "rightValue": "true", "operator": {"type": "boolean", "operation": "true"}}]}},
+      "parameters": {"httpMethod": "POST", "path": "report-approval", "responseMode": "lastNode"},
+      "id": "webhook",
+      "webhookId": "65a5a95e-5e72-4af4-82cc-cbafc9ee8037",
+      "name": "Approval Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 220]
+    },
+    {
+      "parameters": {"jsCode": "const value = $input.first().json.approved; const approved = value === true || String(value).toLowerCase() === 'true'; return [{json: {approval_status: approved ? 'approved' : 'rejected'}}];"},
       "id": "if",
-      "name": "Approved",
-      "type": "n8n-nodes-base.if",
+      "name": "Normalize Approval",
+      "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [460, 300]
     }
   ],
   "connections": {
-    "Manual Trigger": {"main": [[{"node": "Approved", "type": "main", "index": 0}]]}
+    "Manual Trigger": {"main": [[{"node": "Normalize Approval", "type": "main", "index": 0}]]},
+    "Approval Webhook": {"main": [[{"node": "Normalize Approval", "type": "main", "index": 0}]]}
   },
   "active": false,
   "settings": {"executionOrder": "v1"}

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import os
 import concurrent.futures
 from pathlib import Path
@@ -10,6 +9,7 @@ import duckdb
 from .providers import GroqProvider, MockProvider
 from .sql_guard import validate_sql
 from .state import AgentState
+from .evaluation import deepeval_evaluate, langsmith_status
 
 
 SCHEMA_CONTEXT = "Approved aggregate tables: mart_daily_transactions, mart_channel_usage, mart_loan_summary."
@@ -66,8 +66,16 @@ def execute_sql(state: AgentState, database: Path) -> AgentState:
             con.execute("SET threads=2")
             con.execute("SET enable_external_access=false")
             con.execute("SET allow_unsigned_extensions=false")
-            rows = con.execute(state["sql"]).fetchdf().head(100)
-            return json.loads(rows.to_json(orient="records", date_format="iso"))
+            cursor = con.execute(state["sql"])
+            columns = [description[0] for description in cursor.description]
+            rows = cursor.fetchmany(100)
+            return [
+                {
+                    column: value.isoformat() if hasattr(value, "isoformat") else value
+                    for column, value in zip(columns, row)
+                }
+                for row in rows
+            ]
         finally:
             con.close()
 
@@ -84,6 +92,14 @@ def execute_sql(state: AgentState, database: Path) -> AgentState:
 
 def compose_answer(state: AgentState) -> AgentState:
     rows = state.get("query_results", [])
+    evaluation = deepeval_evaluate(
+        answer=(
+            f"I found {len(rows)} aggregate warehouse rows grounded in the published snapshot."
+        ),
+        question=state["question"],
+        context=state.get("schema_context", SCHEMA_CONTEXT),
+    )
+    observability = langsmith_status()
     snapshot_basis = "aggregated warehouse rows"
     return {
         **state,
@@ -93,6 +109,8 @@ def compose_answer(state: AgentState) -> AgentState:
             "Amounts are reported in ZAR cents and no financial advice is provided."
         ),
         "warnings": [],
+        "evaluation": evaluation,
+        "observability": observability,
     }
 
 
