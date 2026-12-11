@@ -100,7 +100,19 @@ def ask(request: AskRequest) -> AskResponse:
         raise HTTPException(status_code=503, detail="Published snapshot is unavailable")
     request_id = request.request_id or uuid.uuid4().hex
     graph = build_agent_graph(DATABASE)
-    state = graph.invoke({"question": request.question, "request_id": request_id, "attempts": 0}, {"recursion_limit": 8})
+    thread_id = request.request_id or request_id
+    state = graph.invoke(
+        {
+            "question": request.question,
+            "request_id": request_id,
+            "thread_id": thread_id,
+            "attempts": 0,
+        },
+        {
+            "recursion_limit": 8,
+            "configurable": {"thread_id": thread_id},
+        },
+    )
     snapshot_id = None
     if MANIFEST.exists():
         snapshot_id = json.loads(MANIFEST.read_text(encoding="utf-8")).get("snapshot_id")

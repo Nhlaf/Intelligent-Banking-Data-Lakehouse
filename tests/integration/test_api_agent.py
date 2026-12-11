@@ -26,3 +26,13 @@ def test_report_endpoint_generates_local_report() -> None:
     response = client.post("/api/v1/reports/generate")
     assert response.status_code == 200
     assert response.json()["status"] in ("generated", "snapshot_unavailable")
+
+
+def test_sensitive_agent_request_requires_approval() -> None:
+    client = TestClient(app)
+    response = client.post(
+        "/api/v1/analytics/ask",
+        json={"question": "Email this transaction report to my manager"},
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "clarify"

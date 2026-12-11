@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 
 from langgraph.graph import END, StateGraph
+from langgraph.checkpoint.memory import InMemorySaver
 
 from .nodes import (
     clarify_or_refuse,
@@ -16,6 +18,7 @@ from .nodes import (
 from .state import AgentState
 
 
+@lru_cache(maxsize=4)
 def build_agent_graph(database: Path):
     graph = StateGraph(AgentState)
     graph.add_node("classify_intent", classify_intent)
@@ -36,4 +39,4 @@ def build_agent_graph(database: Path):
     graph.add_conditional_edges("assess_results", lambda s: "clarify" if s.get("status") == "error" else ("success" if s.get("query_results") else ("retry" if s.get("attempts", 0) < 2 else "clarify")), {"success": "compose_answer", "retry": "retrieve_schema", "clarify": "clarify_or_refuse"})
     graph.add_edge("compose_answer", END)
     graph.add_edge("clarify_or_refuse", END)
-    return graph.compile()
+    return graph.compile(checkpointer=InMemorySaver())

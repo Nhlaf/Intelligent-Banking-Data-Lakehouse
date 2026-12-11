@@ -15,3 +15,6 @@ class AgentState(TypedDict, total=False):
     answer: str
     status: Literal["success", "clarify", "refused", "error"]
     warnings: list[str]
+    approval_required: bool
+    approval_status: Literal["pending", "approved", "rejected"]
+    thread_id: str

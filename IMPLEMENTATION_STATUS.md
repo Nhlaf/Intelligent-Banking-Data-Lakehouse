@@ -106,6 +106,7 @@ Status: planned
 - Implemented customer SCD2 closure and stable hash-based version keys; verified 100 historical and 100 current customer rows after migration.
 - Added incremental Silver and fact MERGE upserts, CDC helper, explicit orphan-count quality metrics, Delta history tests and fact grain deduplication.
 - Verified rerun publication: 5,000 transactions, 50 loans, 365 daily rows, 6 channel rows and 12 loan-summary rows; `dim_account` remains 150 with current-customer joins.
+- Added configurable GroqProvider with mock fallback, LangGraph InMemorySaver checkpointing, 5-second bounded query execution, sensitive-action approval refusal and optional DeepEval hook.
 
 ## Remaining user actions
 
