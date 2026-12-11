@@ -2,6 +2,7 @@ from banking_lakehouse.agent.graph import build_agent_graph
 from banking_lakehouse.agent.nodes import classify_intent
 from banking_lakehouse.agent.providers import MockProvider
 from banking_lakehouse.agent.sql_guard import validate_sql
+from banking_lakehouse.agent.evaluation import deepeval_evaluate, langsmith_status
 
 
 def test_sensitive_action_requires_approval() -> None:
@@ -21,3 +22,10 @@ def test_agent_graph_compiles_with_checkpointer(tmp_path) -> None:
     database.touch()
     graph = build_agent_graph(database)
     assert graph is not None
+
+
+def test_optional_evaluations_are_safe_offline(monkeypatch) -> None:
+    monkeypatch.delenv("DEEPEVAL_ENABLED", raising=False)
+    monkeypatch.delenv("LANGSMITH_TRACING", raising=False)
+    assert deepeval_evaluate("answer", "question", "context")["status"] == "skipped"
+    assert langsmith_status()["status"] == "disabled"

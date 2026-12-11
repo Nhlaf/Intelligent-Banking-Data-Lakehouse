@@ -1,0 +1,7 @@
+banking_lakehouse:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: data/exports/banking.duckdb
+      threads: 2

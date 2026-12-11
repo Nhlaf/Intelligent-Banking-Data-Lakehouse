@@ -1,0 +1,20 @@
+version: 2
+models:
+  - name: stg_daily_transactions
+    columns:
+      - name: snapshot_date
+        tests: [not_null]
+      - name: gross_volume_cents
+        tests: [not_null]
+  - name: stg_channel_usage
+    columns:
+      - name: channel_name
+        tests:
+          - not_null
+          - unique
+  - name: mart_posted_metrics
+    columns:
+      - name: snapshot_date
+        tests:
+          - not_null
+          - unique

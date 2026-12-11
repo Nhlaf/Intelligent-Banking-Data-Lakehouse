@@ -103,3 +103,15 @@ Live n8n, Databricks, Kafka and cloud deployment are optional and remain explici
 - [Application database ERD](docs/erd/application_database_erd.md)
 - [Data dictionary](docs/data_dictionary.md)
 - [Data lineage](docs/data_lineage.md)
+- [Power BI CSV model](docs/power_bi.md)
+- [AWS deployment design](docs/aws.md)
+
+## Optional integrations
+
+- dbt: run `dbt build --project-dir dbt --profiles-dir dbt`.
+- n8n: start `docker run` or the Compose n8n profile, then import JSON workflows from `workflows/n8n/`.
+- Kafka: start `docker compose -f compose.kafka.yaml up -d`; produce and consume with `streaming/kafka_producer.py` and `streaming/kafka_consumer.py`.
+- Airflow: use the DAG in `airflow/dags/banking_lakehouse_dag.py` when Airflow is installed.
+- Databricks: upload the notebooks under `notebooks/databricks/` to a compatible workspace.
+- Power BI: run `python -m scripts.export_powerbi_data` for CSV datasets.
+- AWS: no resources are provisioned; see `docs/aws.md`.

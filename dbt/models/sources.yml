@@ -1,0 +1,8 @@
+version: 2
+sources:
+  - name: published
+    schema: main
+    tables:
+      - name: mart_daily_transactions
+      - name: mart_channel_usage
+      - name: mart_loan_summary

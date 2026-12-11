@@ -107,6 +107,29 @@ Status: planned
 - Added incremental Silver and fact MERGE upserts, CDC helper, explicit orphan-count quality metrics, Delta history tests and fact grain deduplication.
 - Verified rerun publication: 5,000 transactions, 50 loans, 365 daily rows, 6 channel rows and 12 loan-summary rows; `dim_account` remains 150 with current-customer joins.
 - Added configurable GroqProvider with mock fallback, LangGraph InMemorySaver checkpointing, 5-second bounded query execution, sensitive-action approval refusal and optional DeepEval hook.
+- n8n 1.116.2 container started locally and `/healthz` returned `{"status":"ok"}`. All six workflow JSON files imported through `n8n import:workflow`.
+- Actual manual workflow executions verified 9 successful executions across revised/manual workflow imports; AI summary, pipeline failure, quality, report approval and unusual-transaction workflows passed. Daily KPI execute-command sink was removed after the n8n container lacked `python`; direct `/api/v1/reports/generate` returned HTTP 200.
+- The full Docker Compose API+n8n build remains blocked when the Python image build times out downloading PySpark/setuptools; isolated n8n and locally hosted API verification are the verified runtime path.
+
+## Verified integrations (2026-12-11)
+
+- Full pytest suite: `24 passed`, `1` Starlette deprecation warning.
+- Ruff: all checks passed.
+
+- n8n 1.116.2: container and `/healthz` verified; six JSON workflows imported; manual execution results: AI summary, pipeline failure, quality, report approval and unusual-transaction workflows executed successfully. Direct report endpoint returned HTTP 200.
+- dbt: dbt-core 1.9.8 and dbt-duckdb 1.9.4 installed. `dbt build` passed 3 models and 6 tests against the published DuckDB snapshot.
+- Kafka: Apache Kafka 4.0.0 KRaft broker started; installed kafka-python 2.2.15 produced and consumed one synthetic transaction successfully.
+- Power BI: CSV exporter implemented and focused test verified `fact_transactions.csv` creation.
+- Groq: configurable `GroqProvider` implemented in mock/live modes; live call is unverified without `GROQ_API_KEY`.
+- DeepEval/LangSmith: offline hooks and safe-disabled tests implemented. Package-enabled evaluation and live observability require credentials/configuration and remain unverified.
+
+## Configured but runtime-unverified
+
+- Apache Airflow DAG and bash task chain.
+- Spark Structured Streaming code and Kafka Delta checkpoint configuration.
+- Databricks-compatible setup/history notebooks.
+- AWS S3/EC2 deployment design.
+- Live Kafka Structured Streaming and Databricks workspace execution.
 
 ## Remaining user actions
 

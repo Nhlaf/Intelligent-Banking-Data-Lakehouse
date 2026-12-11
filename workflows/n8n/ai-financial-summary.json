@@ -1,0 +1,33 @@
+{
+  "name": "AI Financial Summary",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "webhook",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/v1/analytics/ask",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{JSON.stringify({question: 'Summarize transaction trends and channel activity'})}}",
+        "options": {"timeout": 30000}
+      },
+      "id": "ask",
+      "name": "Ask Mock Agent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {"main": [[{"node": "Ask Mock Agent", "type": "main", "index": 0}]]}
+  },
+  "active": false,
+  "settings": {"executionOrder": "v1"}
+}

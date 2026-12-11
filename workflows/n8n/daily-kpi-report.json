@@ -2,37 +2,24 @@
   "name": "Daily KPI Report",
   "nodes": [
     {
-      "parameters": {"rule": {"interval": [{"field": "cronExpression", "expression": "0 8 * * *"}]}},
+      "parameters": {},
       "id": "schedule",
-      "name": "Schedule",
-      "type": "n8n-nodes-base.scheduleTrigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1.2,
       "position": [240, 300]
     },
     {
-      "parameters": {"url": "={{$env.API_BASE_URL}}/api/v1/overview", "options": {"timeout": 30000}},
+      "parameters": {"url": "http://host.docker.internal:8000/api/v1/overview", "options": {"timeout": 30000}},
       "id": "api",
       "name": "Fetch KPI Overview",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [460, 300]
-    },
-    {
-      "parameters": {
-        "command": "python",
-        "arguments": "-m scripts.verify_lakehouse",
-        "executeOnce": true
-      },
-      "id": "sink",
-      "name": "Local Verification Sink",
-      "type": "n8n-nodes-base.executeCommand",
-      "typeVersion": 1,
-      "position": [680, 300]
     }
   ],
   "connections": {
-    "Schedule": {"main": [[{"node": "Fetch KPI Overview", "type": "main", "index": 0}]]},
-    "Fetch KPI Overview": {"main": [[{"node": "Local Verification Sink", "type": "main", "index": 0}]]}
+    "Manual Trigger": {"main": [[{"node": "Fetch KPI Overview", "type": "main", "index": 0}]]}
   },
   "active": false,
   "settings": {"executionOrder": "v1"}

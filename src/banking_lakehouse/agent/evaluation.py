@@ -24,3 +24,17 @@ def deepeval_evaluate(answer: str, question: str, context: str) -> dict:
         "status": "passed" if metric.success else "failed",
         "score": getattr(metric, "score", None),
     }
+
+
+def langsmith_status() -> dict:
+    tracing = os.getenv("LANGSMITH_TRACING", "false").lower() == "true"
+    api_key = os.getenv("LANGSMITH_API_KEY")
+    if not tracing:
+        return {"enabled": False, "status": "disabled"}
+    if not api_key:
+        return {"enabled": True, "status": "blocked", "reason": "LANGSMITH_API_KEY is not configured"}
+    try:
+        import langsmith  # noqa: F401
+        return {"enabled": True, "status": "configured"}
+    except ImportError:
+        return {"enabled": True, "status": "blocked", "reason": "langsmith package is not installed"}

@@ -1,0 +1,26 @@
+{
+  "name": "Report Approval",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "webhook",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {"conditions": {"options": {"caseSensitive": true}, "conditions": [{"leftValue": "={{$json.approved}}", "rightValue": "true", "operator": {"type": "boolean", "operation": "true"}}]}},
+      "id": "if",
+      "name": "Approved",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [460, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {"main": [[{"node": "Approved", "type": "main", "index": 0}]]}
+  },
+  "active": false,
+  "settings": {"executionOrder": "v1"}
+}

@@ -2,3 +2,6 @@ pytest==8.4.2
 pytest-cov==7.0.0
 httpx==0.28.1
 ruff==0.14.9
+dbt-core==1.9.8
+dbt-duckdb==1.9.4
+kafka-python==2.2.15
