@@ -14,12 +14,20 @@ def _merge_delta(spark: SparkSession, df, path: Path, key: str) -> int:
     path.mkdir(parents=True, exist_ok=True)
     if path.joinpath("_delta_log").exists():
         target = DeltaTable.forPath(spark, str(path.resolve()))
-        (
-            target.alias("target").merge(df.alias("source"), f"target.{key} = source.{key}")
-            .whenMatchedUpdateAll()
-            .whenNotMatchedInsertAll()
-            .execute()
+        merge = target.alias("target").merge(
+            df.alias("source"),
+            f"target.{key} = source.{key}",
         )
+        if "updated_at" in df.columns:
+            merge = (
+                merge.whenMatchedUpdate(
+                    condition="source.updated_at >= target.updated_at",
+                    set={column: f"source.{column}" for column in df.columns},
+                )
+            )
+        else:
+            merge = merge.whenMatchedUpdateAll()
+        merge.whenNotMatchedInsertAll().execute()
     else:
         df.write.format("delta").mode("overwrite").save(str(path.resolve()))
     return spark.read.format("delta").load(str(path.resolve())).count()
@@ -75,6 +83,21 @@ def silver_transform(spark: SparkSession, data_root: Path) -> dict:
     branch_ids = branches.select("branch_id")
     account_ids = accounts.select("account_id")
     channel_ids = channels.select("channel_id")
+
+    account_orphans = (
+        accounts.join(customer_ids, "customer_id", "left_anti").count()
+        + accounts.join(branch_ids, "branch_id", "left_anti").count()
+    )
+    loan_orphans = (
+        loans.join(customer_ids, "customer_id", "left_anti").count()
+        + loans.join(branch_ids, "branch_id", "left_anti").count()
+    )
+    transaction_orphans = (
+        tx_valid.join(account_ids, "account_id", "left_anti").count()
+        + tx_valid.join(channel_ids, "channel_id", "left_anti").count()
+    )
+    orphan_count = account_orphans + loan_orphans + transaction_orphans
+
     accounts = accounts.join(customer_ids, "customer_id", "left_semi").join(branch_ids, "branch_id", "left_semi")
     loans = loans.join(customer_ids, "customer_id", "left_semi").join(branch_ids, "branch_id", "left_semi")
     tx_valid = tx_valid.join(account_ids, "account_id", "left_semi").join(channel_ids, "channel_id", "left_semi")
@@ -104,7 +127,8 @@ def silver_transform(spark: SparkSession, data_root: Path) -> dict:
         "completeness": 1.0,
         "validity": round((sum(counts.values()) / input_count) if input_count else 1.0, 6),
         "uniqueness": round(1 - (duplicate_count / input_count) if input_count else 1.0, 6),
-        "referential_integrity": 1.0,
+        "referential_integrity": round(1 - (orphan_count / input_count) if input_count else 1.0, 6),
+        "orphan_rows": orphan_count,
         "freshness": "PASS",
         "status": "PASS" if rejected_count <= max(1, int(input_count * 0.05)) else "FAIL",
     }

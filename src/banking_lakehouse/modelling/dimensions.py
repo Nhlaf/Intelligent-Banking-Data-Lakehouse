@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from pathlib import Path
 
+from delta.tables import DeltaTable
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
@@ -13,15 +14,64 @@ def build_dimensions(spark: SparkSession, data_root: Path) -> dict:
     gold.mkdir(parents=True, exist_ok=True)
 
     customers = spark.read.format("delta").load(str((silver / "customers").resolve()))
-    dim_customer = customers.withColumn("customer_key", F.concat(F.col("customer_id"), F.lit("-v1")))
-    dim_customer = dim_customer.withColumn("valid_from", F.coalesce(F.col("created_at"), F.to_timestamp(F.lit("2018-01-01")))).withColumn("valid_to", F.to_timestamp(F.lit("9999-12-31T00:00:00Z"))).withColumn("is_current", F.lit(True)).withColumn("attribute_hash", F.sha2(F.concat_ws("||", "customer_id", "synthetic_name", "region", "segment", "status"), 256))
-    dim_customer = dim_customer.select("customer_key", "customer_id", "synthetic_name", "region", "segment", "status", "attribute_hash", "valid_from", "valid_to", "is_current")
+    source_customer = (
+        customers
+        .withColumn(
+            "attribute_hash",
+            F.sha2(F.concat_ws("||", "customer_id", "synthetic_name", "region", "segment", "status"), 256),
+        )
+        .withColumn("valid_from", F.coalesce(F.col("updated_at"), F.col("created_at")))
+        .withColumn("valid_to", F.to_timestamp(F.lit("9999-12-31T00:00:00Z")))
+        .withColumn("is_current", F.lit(True))
+        .withColumn("customer_key", F.concat(F.col("customer_id"), F.lit("-"), F.substring("attribute_hash", 1, 12)))
+        .select("customer_key", "customer_id", "synthetic_name", "region", "segment", "status", "attribute_hash", "valid_from", "valid_to", "is_current")
+    )
+    customer_path = gold / "dim_customer"
+    if customer_path.joinpath("_delta_log").exists():
+        target = DeltaTable.forPath(spark, str(customer_path.resolve()))
+        (
+            target.alias("target")
+            .merge(
+                source_customer.alias("source"),
+                "target.customer_id = source.customer_id "
+                "AND target.is_current = true "
+                "AND target.customer_key <> source.customer_key",
+            )
+            .whenMatchedUpdate(
+                set={
+                    "valid_to": "source.valid_from",
+                    "is_current": "false",
+                }
+            )
+            .execute()
+        )
+        target = DeltaTable.forPath(spark, str(customer_path.resolve()))
+        (
+            target.alias("target")
+            .merge(
+                source_customer.alias("source"),
+                "target.customer_key = source.customer_key",
+            )
+            .whenNotMatchedInsertAll()
+            .execute()
+        )
+        dim_customer = spark.read.format("delta").load(str(customer_path.resolve()))
+    else:
+        source_customer.write.format("delta").mode("overwrite").save(str(customer_path.resolve()))
+        dim_customer = source_customer
 
     branches = spark.read.format("delta").load(str((silver / "branches").resolve()))
     accounts = spark.read.format("delta").load(str((silver / "accounts").resolve()))
     channels = spark.read.format("delta").load(str((silver / "channels").resolve()))
 
-    dim_account = accounts.join(dim_customer.select("customer_key", "customer_id"), "customer_id", "left").withColumnRenamed("branch_id", "account_branch_id")
+    dim_account = (
+        accounts.join(
+            dim_customer.filter(F.col("is_current")).select("customer_key", "customer_id"),
+            "customer_id",
+            "left",
+        )
+        .withColumnRenamed("branch_id", "account_branch_id")
+    )
     dim_branch = branches
     dim_channel = channels
 
@@ -35,7 +85,6 @@ def build_dimensions(spark: SparkSession, data_root: Path) -> dict:
     dim_date = spark.createDataFrame(dates, "date_key int, date date, year int, month int, day int, day_name string, year_month int")
 
     tables = {
-        "dim_customer": dim_customer,
         "dim_account": dim_account,
         "dim_branch": dim_branch,
         "dim_channel": dim_channel,

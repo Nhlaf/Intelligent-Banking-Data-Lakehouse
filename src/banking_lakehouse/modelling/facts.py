@@ -1,9 +1,27 @@
 from __future__ import annotations
 
 from pathlib import Path
-
+from delta.tables import DeltaTable
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
+
+
+def _merge_delta(spark: SparkSession, df, path: Path, keys: list[str]) -> int:
+    path.mkdir(parents=True, exist_ok=True)
+    df = df.dropDuplicates(keys)
+    condition = " AND ".join(f"target.{key} = source.{key}" for key in keys)
+    if path.joinpath("_delta_log").exists():
+        target = DeltaTable.forPath(spark, str(path.resolve()))
+        (
+            target.alias("target")
+            .merge(df.alias("source"), condition)
+            .whenMatchedUpdateAll()
+            .whenNotMatchedInsertAll()
+            .execute()
+        )
+    else:
+        df.write.format("delta").mode("overwrite").save(str(path.resolve()))
+    return spark.read.format("delta").load(str(path.resolve())).count()
 
 
 def build_facts(spark: SparkSession, data_root: Path) -> dict:
@@ -12,7 +30,7 @@ def build_facts(spark: SparkSession, data_root: Path) -> dict:
     transactions = spark.read.format("delta").load(str((silver / "transactions").resolve()))
     accounts = spark.read.format("delta").load(str((silver / "accounts").resolve()))
     channels = spark.read.format("delta").load(str((silver / "channels").resolve()))
-    dim_customer = spark.read.format("delta").load(str((gold / "dim_customer").resolve()))
+    dim_customer = spark.read.format("delta").load(str((gold / "dim_customer").resolve())).filter(F.col("is_current"))
 
     fact_transactions = (
         transactions.join(accounts.select("account_id", "customer_id"), "account_id", "left")
@@ -29,8 +47,17 @@ def build_facts(spark: SparkSession, data_root: Path) -> dict:
     fact_loans = fact_loans.select("loan_id", "customer_key", "branch_id", "loan_type", "principal_cents", "outstanding_cents", "annual_rate_bps", "issued_date", "maturity_date", "status", "snapshot_date")
 
     counts = {}
-    for name, df in {"fact_transactions": fact_transactions, "fact_loan_snapshot": fact_loans}.items():
+    fact_specs = {
+        "fact_transactions": (fact_transactions, ["transaction_id"]),
+        "fact_loan_snapshot": (fact_loans, ["loan_id", "snapshot_date"]),
+    }
+    for name, (df, keys) in fact_specs.items():
         path = gold / name
-        df.write.format("delta").mode("overwrite").save(str(path.resolve()))
-        counts[name] = df.count()
+        partition_column = "snapshot_date" if name == "fact_transactions" or name == "fact_loan_snapshot" else None
+        if not path.joinpath("_delta_log").exists():
+            writer = df.write.format("delta").mode("overwrite")
+            if partition_column:
+                writer = writer.partitionBy(partition_column)
+            writer.save(str(path.resolve()))
+        counts[name] = _merge_delta(spark, df, path, keys)
     return counts

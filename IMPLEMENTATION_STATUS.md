@@ -103,6 +103,9 @@ Status: planned
 - SQL guard tests cover external-file functions and non-approved table access.
 - Added schema-derived conceptual, logical, physical, banking, star-schema and application ERDs under `docs/erd/`.
 - Added [data dictionary](docs/data_dictionary.md), [data lineage](docs/data_lineage.md), README documentation links and a Streamlit Data architecture tab.
+- Implemented customer SCD2 closure and stable hash-based version keys; verified 100 historical and 100 current customer rows after migration.
+- Added incremental Silver and fact MERGE upserts, CDC helper, explicit orphan-count quality metrics, Delta history tests and fact grain deduplication.
+- Verified rerun publication: 5,000 transactions, 50 loans, 365 daily rows, 6 channel rows and 12 loan-summary rows; `dim_account` remains 150 with current-customer joins.
 
 ## Remaining user actions
 
