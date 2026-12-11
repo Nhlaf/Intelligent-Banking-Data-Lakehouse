@@ -39,6 +39,8 @@ def execute_sql(state: AgentState, database: Path) -> AgentState:
     try:
         con.execute("SET max_memory='512MB'")
         con.execute("SET threads=2")
+        con.execute("SET enable_external_access=false")
+        con.execute("SET allow_unsigned_extensions=false")
         rows = con.execute(state["sql"]).fetchdf().head(100)
         results = json.loads(rows.to_json(orient="records", date_format="iso"))
         return {**state, "query_results": results}

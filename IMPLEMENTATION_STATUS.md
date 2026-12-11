@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: 2026-12-09
+Last updated: 2026-12-11
 
 ## Environment
 
@@ -93,6 +93,16 @@ Status: planned
 - Airflow: not implemented.
 - dbt: not implemented.
 - AWS: not provisioned and no paid resources used.
+
+## Latest verification (2026-12-11)
+
+- Full pytest suite: `11 passed`, `1` Starlette deprecation warning.
+- Lakehouse verifier: snapshot `20261209T125339Z` with 5,000 fact transactions, 50 loan snapshot rows, 365 daily rows, 6 channel rows and 12 loan summary rows.
+- API and dashboard configuration now honor `DATA_ROOT`.
+- Agent and read-only serving connections disable external DuckDB access and unsigned extensions.
+- SQL guard tests cover external-file functions and non-approved table access.
+- Added schema-derived conceptual, logical, physical, banking, star-schema and application ERDs under `docs/erd/`.
+- Added [data dictionary](docs/data_dictionary.md), [data lineage](docs/data_lineage.md), README documentation links and a Streamlit Data architecture tab.
 
 ## Remaining user actions
 

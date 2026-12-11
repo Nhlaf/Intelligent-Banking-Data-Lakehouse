@@ -91,3 +91,15 @@ The current small quality-demo run publishes:
 - 12 loan summary rows
 
 Live n8n, Databricks, Kafka and cloud deployment are optional and remain explicitly environment-gated.
+
+## Data architecture documentation
+
+- [ERD index](docs/erd/README.md)
+- [Conceptual ERD](docs/erd/conceptual_erd.md)
+- [Logical ERD](docs/erd/logical_erd.md)
+- [Physical ERD](docs/erd/physical_erd.md)
+- [Banking ERD](docs/erd/banking_erd.md)
+- [Warehouse star schema](docs/erd/warehouse_star_schema.md)
+- [Application database ERD](docs/erd/application_database_erd.md)
+- [Data dictionary](docs/data_dictionary.md)
+- [Data lineage](docs/data_lineage.md)

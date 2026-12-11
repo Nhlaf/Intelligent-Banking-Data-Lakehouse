@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import duckdb
 import streamlit as st
 
-DATABASE = Path("data/exports/banking.duckdb")
+from banking_lakehouse.config import load_settings
+
+SETTINGS = load_settings()
+DATA_ROOT = SETTINGS.data_root
+DATABASE = DATA_ROOT / "exports" / "banking.duckdb"
 
 st.set_page_config(page_title="Intelligent Banking Lakehouse", layout="wide")
 st.title("Intelligent Banking Lakehouse")
@@ -25,7 +28,7 @@ try:
         "COALESCE(SUM(fee_cents),0) AS fee_cents "
         "FROM fact_transactions WHERE status='posted'"
     ).fetchone()
-    loans = con.execute("SELECT COALESCE(SUM(outstanding_cents),0) FROM fact_loan_summary").fetchone()
+    loans = con.execute("SELECT COALESCE(SUM(outstanding_cents),0) FROM fact_loan_snapshot").fetchone()
 finally:
     con.close()
 
@@ -36,8 +39,15 @@ cols[2].metric("Net flow (ZAR)", f"R {overview[2] / 100:,.2f}")
 cols[3].metric("Fees (ZAR)", f"R {overview[3] / 100:,.2f}")
 cols[4].metric("Outstanding loans (ZAR)", f"R {loans[0] / 100:,.2f}")
 
-tab_trends, tab_channels, tab_loans, tab_quality, tab_ai = st.tabs(
-    ["Transactions", "Channels", "Loans", "Data quality", "AI analytics"]
+tab_trends, tab_channels, tab_loans, tab_quality, tab_ai, tab_architecture = st.tabs(
+    [
+        "Transactions",
+        "Channels",
+        "Loans",
+        "Data quality",
+        "AI analytics",
+        "Data architecture",
+    ]
 )
 
 with tab_trends:
@@ -69,7 +79,7 @@ with tab_loans:
     st.dataframe(loan_rows, use_container_width=True)
 
 with tab_quality:
-    quality_path = Path("data/metadata/quality_latest.json")
+    quality_path = DATA_ROOT / "metadata" / "quality_latest.json"
     if quality_path.exists():
         st.json(json.loads(quality_path.read_text(encoding="utf-8")))
     else:
@@ -79,3 +89,41 @@ with tab_ai:
     question = st.text_input("Ask about transaction trends, channels or loans")
     if st.button("Ask"):
         st.info("Start the FastAPI service and POST to /api/v1/analytics/ask.")
+
+with tab_architecture:
+    st.subheader("Implemented warehouse star schema")
+    st.code(
+        """
+dim_customer customer_key -> fact_transactions.customer_key
+dim_account account_id -> fact_transactions.account_id
+dim_channel channel_id -> fact_transactions.channel_id
+dim_date date_key -> fact_transactions.date_key
+dim_customer customer_key -> fact_loan_snapshot.customer_key
+dim_branch branch_id -> fact_loan_snapshot.branch_id
+""".strip(),
+        language="text",
+    )
+    st.markdown(
+        """
+**Fact grains**
+
+- `fact_transactions`: one transaction ID.
+- `fact_loan_snapshot`: one loan ID per snapshot date.
+
+**Delta relationship semantics**
+
+Primary and foreign-key relationships are validated by transformation logic and joins.
+Delta Lake tables do not enforce SQL constraints unless a separate validation or
+constraint mechanism is added.
+
+**Lineage**
+
+CSV generation -> Bronze Delta -> Silver validation -> Gold dimensions/facts ->
+versioned Parquet -> DuckDB -> API, dashboard and LangGraph.
+"""
+    )
+    st.markdown(
+        "Documentation: [ERD index](docs/erd/README.md), "
+        "[data dictionary](docs/data_dictionary.md), "
+        "[data lineage](docs/data_lineage.md)"
+    )

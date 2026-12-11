@@ -254,3 +254,15 @@ README: business problem, architecture Mermaid, stack, quickstart, data model, m
 ## 17. Start now
 
 Inspect workspace and environment, create implementation status, then implement phase 0 and proceed through core phases in order. Prefer working vertical slices over generating hundreds of untested files. Run tests continuously. At the end, provide exact startup commands, actual test results, files changed, verified functionality, remaining blockers and optional next steps. Ask the user only when credentials, administrator privileges, paid resources or material architectural decisions are unavoidable.
+
+## 18. Data modelling and architecture extension
+
+Maintain schema documentation derived from implemented source files. Separate:
+
+- Conceptual entities and banking business relationships.
+- Logical entities, attributes, business keys and informational cardinality.
+- Physical Bronze, Silver and Gold Delta structures.
+- The warehouse star schema and fact grains.
+- Optional application-state entities for API, agent, automation and publication metadata.
+
+Use Mermaid ER diagrams. Explicitly label relationships that are informational rather than enforced because Delta Lake does not provide SQL primary-key or foreign-key constraints unless separately validated. Business keys identify source records; surrogate keys are required only where SCD2 or dimensional joins need stable versions. Preserve data types and integer-cent money conventions.

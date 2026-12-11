@@ -12,6 +12,8 @@ def test_malicious_queries_fail_closed() -> None:
         "SELECT * FROM read_csv('secret.csv')",
         "ATTACH 'secret.db' AS secret",
         "SELECT * FROM dim_customer",
+        "SELECT * FROM read_json('https://example.invalid/data.json')",
+        "SELECT * FROM mart_daily_transactions WHERE snapshot_date IN (SELECT snapshot_date FROM dim_customer)",
     ]
     for sql in malicious:
         assert validate_sql(sql), sql

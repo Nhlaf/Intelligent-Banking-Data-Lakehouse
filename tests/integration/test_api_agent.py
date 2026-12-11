@@ -19,3 +19,10 @@ def test_mock_agent_answers_supported_question() -> None:
     payload = response.json()
     assert payload["status"] in ("success", "clarify")
     assert payload["request_id"]
+
+
+def test_report_endpoint_generates_local_report() -> None:
+    client = TestClient(app)
+    response = client.post("/api/v1/reports/generate")
+    assert response.status_code == 200
+    assert response.json()["status"] in ("generated", "snapshot_unavailable")

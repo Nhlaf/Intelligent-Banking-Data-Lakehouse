@@ -25,6 +25,8 @@ def read_only_connection(database: Path) -> Iterator[duckdb.DuckDBPyConnection]:
     try:
         con.execute("SET max_memory='512MB'")
         con.execute("SET threads=2")
+        con.execute("SET enable_external_access=false")
+        con.execute("SET allow_unsigned_extensions=false")
         yield con
     finally:
         con.close()

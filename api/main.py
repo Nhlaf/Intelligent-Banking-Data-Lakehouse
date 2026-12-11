@@ -2,16 +2,16 @@ from __future__ import annotations
 
 import json
 import uuid
-from pathlib import Path
 
 import duckdb
 from fastapi import FastAPI, HTTPException
 
 from banking_lakehouse.analytics.queries import overview
 from banking_lakehouse.agent.graph import build_agent_graph
+from banking_lakehouse.config import load_settings
 from .schemas import AskRequest, AskResponse
 
-DATA_ROOT = Path("data")
+DATA_ROOT = load_settings().data_root
 DATABASE = DATA_ROOT / "exports" / "banking.duckdb"
 MANIFEST = DATA_ROOT / "exports" / "manifest.json"
 

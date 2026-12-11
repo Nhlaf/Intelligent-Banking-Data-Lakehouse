@@ -6,7 +6,27 @@ import sqlglot
 from sqlglot import exp
 
 APPROVED_TABLES = {"mart_daily_transactions", "mart_channel_usage", "mart_loan_summary", "dim_date", "dim_branch", "dim_channel"}
-PROHIBITED = ("ATTACH", "COPY", "PRAGMA", "LOAD", "INSTALL", "FROM read_", "FROM parquet_", "read_csv")
+PROHIBITED = (
+    "ATTACH",
+    "COPY",
+    "PRAGMA",
+    "LOAD",
+    "INSTALL",
+    "FROM read_",
+    "FROM parquet_",
+)
+PROHIBITED_FUNCTIONS = {
+    "read_csv",
+    "read_csv_auto",
+    "read_json",
+    "read_json_auto",
+    "read_ndjson",
+    "read_parquet",
+    "parquet_scan",
+    "iceberg_scan",
+    "glob",
+    "http",
+}
 
 
 def validate_sql(sql: str) -> list[str]:
@@ -27,7 +47,18 @@ def validate_sql(sql: str) -> list[str]:
     for token in PROHIBITED:
         if token.lower() in lower:
             errors.append(f"Prohibited function or command: {token}")
-    tables = {table.name for table in statement.find_all(exp.Table)}
+    cte_names = {
+        cte.alias_or_name
+        for cte in statement.find_all(exp.CTE)
+        if cte.alias_or_name
+    }
+    tables = {table.name for table in statement.find_all(exp.Table)} - cte_names
+    functions = {function.name.lower() for function in statement.find_all(exp.Func)}
+    denied_functions = functions & PROHIBITED_FUNCTIONS
+    if denied_functions:
+        errors.append(
+            "Prohibited function(s): " + ", ".join(sorted(denied_functions))
+        )
     denied = tables - APPROVED_TABLES
     if denied:
         errors.append(f"Table(s) not approved: {', '.join(sorted(denied))}")
