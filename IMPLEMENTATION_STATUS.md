@@ -121,6 +121,8 @@ Status: planned
 - n8n canonical workflow JSON includes restored schedule, manual and webhook triggers, configurable `API_BASE_URL`, and approval/rejection normalization. A clean final runtime import is the next continuation step.
 - Apache Airflow 2.11.1 installed in the project environment and isolated SQLite metadata database initialized under `/tmp/banking-airflow`.
 - The `banking_lakehouse_daily` DAG imported successfully and an on-demand `dags test` run passed all tasks: generation, lakehouse pipeline and publication verification.
+- Kafka 4.0.0 KRaft runtime verified with Spark Structured Streaming. One valid and one malformed synthetic event produced 1 valid Delta row and 1 quarantine row; a checkpoint restart preserved 1 valid row and 1 distinct event ID.
+- Spark Kafka session configuration now resolves Delta plus `spark-sql-kafka-0-10` connector packages.
 - DeepEval 4.3.7 package imported and its faithfulness/relevancy classes are wired. Groq-backed judge execution is credential-gated by `GROQ_API_KEY` and no live judge call is made in tests.
 - API analytics responses now expose `evaluation` and `observability` fields when present.
 
