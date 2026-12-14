@@ -41,7 +41,7 @@ def test_airflow_dag_imports_and_has_pipeline_dependencies(tmp_path: Path, monke
     monkeypatch.setenv("AIRFLOW__CORE__DAGS_FOLDER", str(dags))
     bag = DagBag(dag_folder=str(dags), include_examples=False)
     assert bag.import_errors == {}
-    dag = bag.get_dag("banking_lakehouse_daily")
+    dag = bag.dags.get("banking_lakehouse_daily")
     assert dag is not None
     assert dag.task_ids == [
         "generate_synthetic_data",

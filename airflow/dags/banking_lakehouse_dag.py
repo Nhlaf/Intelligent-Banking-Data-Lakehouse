@@ -28,7 +28,7 @@ if DAG is not None:
         description="Synthetic banking lakehouse pipeline",
         default_args=default_args,
         start_date=datetime(2026, 1, 1),
-        schedule_interval="0 6 * * *",
+        schedule="0 6 * * *",
         catchup=False,
         max_active_runs=1,
         dagrun_timeout=timedelta(hours=2),

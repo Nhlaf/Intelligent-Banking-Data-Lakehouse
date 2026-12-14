@@ -119,6 +119,8 @@ Status: planned
 - API and dashboard container images built from a pinned local wheelhouse. Containerized API and dashboard health endpoints passed at loopback ports.
 - Containerized mock LangGraph channel query passed and returned 6 aggregate warehouse rows.
 - n8n canonical workflow JSON includes restored schedule, manual and webhook triggers, configurable `API_BASE_URL`, and approval/rejection normalization. A clean final runtime import is the next continuation step.
+- Docker pipeline image built successfully with Python 3.12 and Java 17; the pipeline ran in a one-shot container and published 5,000 facts and 365 daily rows.
+- Docker API and dashboard containers started with private loopback ports. `/health`, Streamlit health, overview, trends, segments, loans, quality and pipeline-runs endpoints returned HTTP 200.
 - Apache Airflow 2.11.1 installed in the project environment and isolated SQLite metadata database initialized under `/tmp/banking-airflow`.
 - The `banking_lakehouse_daily` DAG imported successfully and an on-demand `dags test` run passed all tasks: generation, lakehouse pipeline and publication verification.
 - Kafka 4.0.0 KRaft runtime verified with Spark Structured Streaming. One valid and one malformed synthetic event produced 1 valid Delta row and 1 quarantine row; a checkpoint restart preserved 1 valid row and 1 distinct event ID.
