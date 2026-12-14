@@ -29,3 +29,16 @@ def test_optional_evaluations_are_safe_offline(monkeypatch) -> None:
     monkeypatch.delenv("LANGSMITH_TRACING", raising=False)
     assert deepeval_evaluate("answer", "question", "context")["status"] == "skipped"
     assert langsmith_status()["status"] == "disabled"
+
+
+def test_deepeval_metrics_are_blocked_when_groq_key_is_unset(monkeypatch) -> None:
+    monkeypatch.setenv("DEEPEVAL_ENABLED", "true")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    result = deepeval_evaluate(
+        "I found 6 channel rows.",
+        "Show channel activity.",
+        "Approved aggregate table: mart_channel_usage.",
+    )
+    assert result["enabled"] is True
+    assert result["status"] == "blocked"
+    assert "GROQ_API_KEY" in result["reason"]

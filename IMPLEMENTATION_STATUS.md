@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: 2026-12-11
+Last updated: 2026-12-14
 
 ## Environment
 
@@ -119,6 +119,8 @@ Status: planned
 - API and dashboard container images built from a pinned local wheelhouse. Containerized API and dashboard health endpoints passed at loopback ports.
 - Containerized mock LangGraph channel query passed and returned 6 aggregate warehouse rows.
 - n8n canonical workflow JSON includes restored schedule, manual and webhook triggers, configurable `API_BASE_URL`, and approval/rejection normalization. A clean final runtime import is the next continuation step.
+- DeepEval 4.3.7 package imported and its faithfulness/relevancy classes are wired. Groq-backed judge execution is credential-gated by `GROQ_API_KEY` and no live judge call is made in tests.
+- API analytics responses now expose `evaluation` and `observability` fields when present.
 
 - n8n 1.116.2: container and `/healthz` verified; six JSON workflows imported; manual execution results: AI summary, pipeline failure, quality, report approval and unusual-transaction workflows executed successfully. Direct report endpoint returned HTTP 200.
 - dbt: dbt-core 1.9.8 and dbt-duckdb 1.9.4 installed. `dbt build` passed 3 models and 6 tests against the published DuckDB snapshot.

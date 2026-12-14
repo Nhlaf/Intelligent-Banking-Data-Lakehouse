@@ -142,6 +142,8 @@ def ask(request: AskRequest) -> AskResponse:
         aggregate_rows=state.get("query_results", []),
         snapshot_id=snapshot_id,
         warnings=state.get("warnings", []),
+        evaluation=state.get("evaluation"),
+        observability=state.get("observability"),
     )
 
 
