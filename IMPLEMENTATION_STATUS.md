@@ -119,6 +119,8 @@ Status: planned
 - API and dashboard container images built from a pinned local wheelhouse. Containerized API and dashboard health endpoints passed at loopback ports.
 - Containerized mock LangGraph channel query passed and returned 6 aggregate warehouse rows.
 - n8n canonical workflow JSON includes restored schedule, manual and webhook triggers, configurable `API_BASE_URL`, and approval/rejection normalization. A clean final runtime import is the next continuation step.
+- Apache Airflow 2.11.1 installed in the project environment and isolated SQLite metadata database initialized under `/tmp/banking-airflow`.
+- The `banking_lakehouse_daily` DAG imported successfully and an on-demand `dags test` run passed all tasks: generation, lakehouse pipeline and publication verification.
 - DeepEval 4.3.7 package imported and its faithfulness/relevancy classes are wired. Groq-backed judge execution is credential-gated by `GROQ_API_KEY` and no live judge call is made in tests.
 - API analytics responses now expose `evaluation` and `observability` fields when present.
 

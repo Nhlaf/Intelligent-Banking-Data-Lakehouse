@@ -31,3 +31,20 @@ def test_powerbi_export_creates_csv_tables(tmp_path: Path) -> None:
     counts = export_powerbi(database, tmp_path)
     assert counts["fact_transactions"] > 0
     assert (tmp_path / "fact_transactions.csv").exists()
+
+
+def test_airflow_dag_imports_and_has_pipeline_dependencies(tmp_path: Path, monkeypatch) -> None:
+    from airflow.models import DagBag
+
+    dags = Path("airflow/dags").resolve()
+    monkeypatch.setenv("AIRFLOW_HOME", str(tmp_path))
+    monkeypatch.setenv("AIRFLOW__CORE__DAGS_FOLDER", str(dags))
+    bag = DagBag(dag_folder=str(dags), include_examples=False)
+    assert bag.import_errors == {}
+    dag = bag.get_dag("banking_lakehouse_daily")
+    assert dag is not None
+    assert dag.task_ids == [
+        "generate_synthetic_data",
+        "run_lakehouse_pipeline",
+        "verify_publication",
+    ]

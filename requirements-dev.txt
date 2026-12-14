@@ -8,3 +8,4 @@ kafka-python==2.2.15
 deepeval==4.3.7
 sentry-sdk==2.40.0
 protobuf==5.29.6
+apache-airflow==2.11.1
