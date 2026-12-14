@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from pathlib import Path
 
 import duckdb
 from fastapi import FastAPI, HTTPException
@@ -150,8 +151,14 @@ def ask(request: AskRequest) -> AskResponse:
 @app.post("/api/v1/reports/generate")
 def generate_report() -> dict:
     reports = DATA_ROOT / "exports"
-    reports.mkdir(parents=True, exist_ok=True)
-    report = reports / "kpi_report.json"
     payload = overview(DATABASE) if DATABASE.exists() else {"status": "snapshot_unavailable"}
-    report.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    try:
+        reports.mkdir(parents=True, exist_ok=True)
+        report = reports / "kpi_report.json"
+        report.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    except OSError:
+        reports = Path("/tmp/banking-reports")
+        reports.mkdir(parents=True, exist_ok=True)
+        report = reports / "kpi_report.json"
+        report.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     return {"status": "generated", "path": str(report.resolve())}
