@@ -21,6 +21,9 @@ services:
     environment:
       DATA_ROOT: /app/data
       LLM_PROVIDER: mock
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+      LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
+      LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:-banking-lakehouse}
     volumes:
       - ./data:/app/data:ro
     command: ["python", "-m", "uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

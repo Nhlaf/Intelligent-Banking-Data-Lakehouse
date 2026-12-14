@@ -1,8 +1,12 @@
+import os
+
 from banking_lakehouse.agent.graph import build_agent_graph
 from banking_lakehouse.agent.nodes import classify_intent
 from banking_lakehouse.agent.providers import MockProvider
 from banking_lakehouse.agent.sql_guard import validate_sql
 from banking_lakehouse.agent.evaluation import deepeval_evaluate, langsmith_status
+from banking_lakehouse.agent.observability import configure_langsmith, safe_trace_config
+from banking_lakehouse.config import load_settings
 from banking_lakehouse.agent.providers import (
     GroqAuthenticationError,
     GroqConfigurationError,
@@ -38,6 +42,36 @@ def test_optional_evaluations_are_safe_offline(monkeypatch) -> None:
     assert langsmith_status()["status"] == "disabled"
 
 
+def test_langsmith_missing_key_is_blocked_without_disabling_agent(monkeypatch) -> None:
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    monkeypatch.delenv("LANGSMITH_API_KEY", raising=False)
+    result = langsmith_status()
+    assert result["enabled"] is True
+    assert result["status"] == "blocked"
+    assert "LANGSMITH_API_KEY" in result["reason"]
+
+
+def test_langsmith_configured_status_uses_environment(monkeypatch) -> None:
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    monkeypatch.setenv("LANGSMITH_API_KEY", "test-langsmith-key")
+    monkeypatch.setenv("LANGSMITH_PROJECT", "test-project")
+    result = configure_langsmith(load_settings())
+    assert result == {"enabled": True, "status": "configured"}
+    assert os.environ["LANGSMITH_HIDE_INPUTS"] == "true"
+    assert os.environ["LANGSMITH_HIDE_OUTPUTS"] == "true"
+
+
+def test_langsmith_trace_metadata_contains_no_sensitive_request_data() -> None:
+    trace_config = safe_trace_config(thread_id="safe-thread")
+    serialized_metadata = repr(trace_config["metadata"])
+
+    assert "banking-lakehouse" in serialized_metadata
+    assert "provider" in trace_config["metadata"]
+    assert "safe-thread" not in serialized_metadata
+    assert "question" not in serialized_metadata
+    assert "sql" not in serialized_metadata
+
+    assert trace_config["configurable"]["thread_id"] == "safe-thread"
 def test_deepeval_metrics_are_blocked_when_groq_key_is_unset(monkeypatch) -> None:
     monkeypatch.setenv("DEEPEVAL_ENABLED", "true")
     monkeypatch.delenv("GROQ_API_KEY", raising=False)

@@ -108,6 +108,30 @@ RUN_LIVE_GROQ_TEST=true GROQ_API_KEY="$GROQ_API_KEY" LLM_PROVIDER=groq \
 
 Live Groq calls are disabled unless `RUN_LIVE_GROQ_TEST=true`. The test never prints the API key.
 
+## LangSmith observability
+
+LangSmith tracing is optional and disabled by default. It requires credentials and is
+safe to enable without changing the agent's mock or Groq behavior:
+
+```bash
+LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=<your-langsmith-api-key>
+LANGSMITH_PROJECT=banking-lakehouse
+LANGSMITH_ENDPOINT=
+```
+
+The API wraps LangGraph invocations with a LangSmith trace context.
+Input/output hiding options are enabled to reduce the exposure of request
+and response data in traces. Verify the actual trace contents in your
+LangSmith dashboard before using this integration with sensitive data.
+Traces include application and provider metadata. Missing credentials or
+an unavailable SDK are reported by the API's `observability` field and
+do not prevent the agent from answering.
+
+Do not add LangSmith API keys to `.env` files, source control or Docker images. Use
+local environment variables or a secure secret store. A LangSmith account and paid
+cloud resources are not required to run or test the project.
+
 ## Data architecture documentation
 
 - [ERD index](docs/erd/README.md)

@@ -22,6 +22,8 @@ class Settings(BaseModel):
     automation_api_key: str | None = Field(default=None, alias="AUTOMATION_API_KEY")
     langsmith_tracing: bool = Field(default=False, alias="LANGSMITH_TRACING")
     langsmith_api_key: str | None = Field(default=None, alias="LANGSMITH_API_KEY")
+    langsmith_project: str = Field(default="banking-lakehouse", alias="LANGSMITH_PROJECT")
+    langsmith_endpoint: str | None = Field(default=None, alias="LANGSMITH_ENDPOINT")
     deepeval_enabled: bool = Field(default=False, alias="DEEPEVAL_ENABLED")
 
 

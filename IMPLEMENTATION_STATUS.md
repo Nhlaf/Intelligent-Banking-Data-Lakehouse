@@ -137,7 +137,8 @@ Status: planned
 - Kafka: Apache Kafka 4.0.0 KRaft broker started; installed kafka-python 2.2.15 produced and consumed one synthetic transaction successfully.
 - Power BI: CSV exporter implemented and focused test verified `fact_transactions.csv` creation.
 - Groq: configurable `GroqProvider` implemented in mock/live modes; live call is unverified without `GROQ_API_KEY`.
-- DeepEval/LangSmith: offline hooks and safe-disabled tests implemented. Package-enabled evaluation and live observability require credentials/configuration and remain unverified.
+- DeepEval: offline hooks and safe-disabled tests implemented. Package-enabled evaluation remains unverified.
+- LangSmith: environment-gated tracing implemented and successfully verified with a live trace in the banking-lakehouse project. Input/output privacy redaction still requires verification in the LangSmith dashboard.
 
 ## Configured but runtime-unverified
 

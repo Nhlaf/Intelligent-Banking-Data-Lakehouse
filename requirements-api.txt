@@ -4,6 +4,7 @@ duckdb==1.4.2
 pydantic-settings==2.11.0
 langgraph==0.6.10
 langchain-core==0.3.79
+langsmith==0.16.12
 groq==0.31.1
 sqlglot==27.29.0
 pyyaml==6.0.3

@@ -96,14 +96,6 @@ def deepeval_evaluate(answer: str, question: str, context: str) -> dict:
 
 
 def langsmith_status() -> dict:
-    tracing = os.getenv("LANGSMITH_TRACING", "false").lower() == "true"
-    api_key = os.getenv("LANGSMITH_API_KEY")
-    if not tracing:
-        return {"enabled": False, "status": "disabled"}
-    if not api_key:
-        return {"enabled": True, "status": "blocked", "reason": "LANGSMITH_API_KEY is not configured"}
-    try:
-        import langsmith  # noqa: F401
-        return {"enabled": True, "status": "configured"}
-    except ImportError:
-        return {"enabled": True, "status": "blocked", "reason": "langsmith package is not installed"}
+    from .observability import langsmith_status as _langsmith_status
+
+    return _langsmith_status()
