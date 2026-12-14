@@ -17,9 +17,12 @@ class Settings(BaseModel):
     llm_provider: str = Field(default="mock", alias="LLM_PROVIDER")
     groq_api_key: str | None = Field(default=None, alias="GROQ_API_KEY")
     groq_model: str = Field(default="llama-3.3-70b-versatile", alias="GROQ_MODEL")
+    groq_timeout_seconds: float = Field(default=15, alias="GROQ_TIMEOUT_SECONDS")
     api_base_url: str = Field(default="http://127.0.0.1:8000", alias="API_BASE_URL")
     automation_api_key: str | None = Field(default=None, alias="AUTOMATION_API_KEY")
     langsmith_tracing: bool = Field(default=False, alias="LANGSMITH_TRACING")
+    langsmith_api_key: str | None = Field(default=None, alias="LANGSMITH_API_KEY")
+    deepeval_enabled: bool = Field(default=False, alias="DEEPEVAL_ENABLED")
 
 
 def load_settings(environ: dict[str, str] | None = None) -> Settings:

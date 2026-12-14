@@ -6,13 +6,26 @@ from pathlib import Path
 
 import duckdb
 
-from .providers import GroqProvider, MockProvider
+from .providers import (
+    GroqAuthenticationError,
+    GroqConfigurationError,
+    GroqProvider,
+    GroqTimeoutError,
+    GroqUnavailableError,
+    MockProvider,
+)
 from .sql_guard import validate_sql
 from .state import AgentState
 from .evaluation import deepeval_evaluate, langsmith_status
+from banking_lakehouse.config import load_settings
 
 
-SCHEMA_CONTEXT = "Approved aggregate tables: mart_daily_transactions, mart_channel_usage, mart_loan_summary."
+SCHEMA_CONTEXT = (
+    "Approved aggregate tables: mart_daily_transactions "
+    "(snapshot_date, transaction_count, gross_volume_cents, net_flow_cents, fee_cents), "
+    "mart_channel_usage (channel_name, transaction_count, gross_volume_cents, fee_cents), "
+    "mart_loan_summary (loan_type, status, loan_count, outstanding_cents)."
+)
 
 
 def classify_intent(state: AgentState) -> AgentState:
@@ -38,11 +51,53 @@ def generate_sql(state: AgentState) -> AgentState:
     provider_name = os.getenv("LLM_PROVIDER", "mock").lower()
     try:
         if provider_name == "groq":
-            provider = GroqProvider()
+            settings = load_settings()
+            provider = GroqProvider(
+                api_key=settings.groq_api_key,
+                model=settings.groq_model,
+                timeout_seconds=settings.groq_timeout_seconds,
+            )
         else:
             provider = MockProvider()
         sql = provider.generate_sql(state["question"])
-        return {**state, "sql": sql, "attempts": state.get("attempts", 0) + 1}
+        return {
+            **state,
+            "sql": sql,
+            "provider_status": "configured",
+            "attempts": state.get("attempts", 0) + 1,
+        }
+    except GroqConfigurationError:
+        return {
+            **state,
+            "sql": "",
+            "provider_status": "missing_credentials",
+            "validation_errors": ["Groq API credential is not configured"],
+            "attempts": state.get("attempts", 0),
+        }
+    except GroqAuthenticationError:
+        return {
+            **state,
+            "sql": "",
+            "provider_status": "invalid_credentials",
+            "validation_errors": ["Groq API credential was rejected"],
+            "attempts": state.get("attempts", 0),
+        }
+    except GroqTimeoutError:
+        return {
+            **state,
+            "sql": "",
+            "provider_status": "timeout",
+            "validation_errors": ["Groq request timed out"],
+            "attempts": state.get("attempts", 0),
+        }
+    except GroqUnavailableError:
+        return {
+            **state,
+            "sql": "",
+            "provider_status": "unavailable",
+            "validation_errors": ["Groq service is unavailable"],
+            "attempts": state.get("attempts", 0),
+        }
     except Exception as exc:
         return {
             **state,
@@ -92,6 +147,27 @@ def execute_sql(state: AgentState, database: Path) -> AgentState:
 
 def compose_answer(state: AgentState) -> AgentState:
     rows = state.get("query_results", [])
+    insight = ""
+    if rows:
+        numeric_columns = [
+            key
+            for key in rows[0]
+            if key.endswith("_cents") or key.endswith("_count")
+        ]
+        if "channel_name" in rows[0]:
+            highest = max(rows, key=lambda row: row.get("gross_volume_cents", 0))
+            insight = (
+                f"Highest channel activity is {highest['channel_name']} "
+                f"with {highest['gross_volume_cents']} gross cents."
+            )
+        elif "loan_type" in rows[0]:
+            highest = max(rows, key=lambda row: row.get("outstanding_cents", 0))
+            insight = (
+                f"Highest loan exposure is {highest['loan_type']} "
+                f"{highest['status']} with {highest['outstanding_cents']} outstanding cents."
+            )
+        elif numeric_columns:
+            insight = f"The result contains {len(rows)} aggregate row(s)."
     evaluation = deepeval_evaluate(
         answer=(
             f"I found {len(rows)} aggregate warehouse rows grounded in the published snapshot."
@@ -106,6 +182,7 @@ def compose_answer(state: AgentState) -> AgentState:
         "status": "success",
         "answer": (
             f"I found {len(rows)} {snapshot_basis} grounded in the published snapshot. "
+            f"{insight} "
             "Amounts are reported in ZAR cents and no financial advice is provided."
         ),
         "warnings": [],
@@ -116,6 +193,20 @@ def compose_answer(state: AgentState) -> AgentState:
 
 def clarify_or_refuse(state: AgentState) -> AgentState:
     errors = state.get("validation_errors", [])
+    provider_status = state.get("provider_status")
+    provider_answers = {
+        "missing_credentials": "Groq is not configured. Set GROQ_API_KEY or use LLM_PROVIDER=mock.",
+        "invalid_credentials": "Groq rejected the configured API credential.",
+        "timeout": "The Groq request timed out. Try again or use mock mode.",
+        "unavailable": "The Groq service is unavailable. Try again or use mock mode.",
+    }
+    if provider_status in provider_answers:
+        return {
+            **state,
+            "status": "clarify",
+            "answer": provider_answers[provider_status],
+            "warnings": [provider_status],
+        }
     if state.get("approval_required"):
         return {
             **state,

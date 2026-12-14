@@ -145,6 +145,7 @@ def ask(request: AskRequest) -> AskResponse:
         warnings=state.get("warnings", []),
         evaluation=state.get("evaluation"),
         observability=state.get("observability"),
+        provider_status=state.get("provider_status"),
     )
 
 

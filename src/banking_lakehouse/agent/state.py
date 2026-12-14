@@ -20,3 +20,10 @@ class AgentState(TypedDict, total=False):
     thread_id: str
     evaluation: dict
     observability: dict
+    provider_status: Literal[
+        "configured",
+        "missing_credentials",
+        "invalid_credentials",
+        "timeout",
+        "unavailable",
+    ]

@@ -92,6 +92,22 @@ The current small quality-demo run publishes:
 
 Live n8n, Databricks, Kafka and cloud deployment are optional and remain explicitly environment-gated.
 
+## Groq live verification
+
+The agent defaults to mock mode. To verify a real Groq request:
+
+1. Store `GROQ_API_KEY` as a Codespaces Secret or set it in the local shell.
+2. Optionally set `GROQ_MODEL` and `GROQ_TIMEOUT_SECONDS`.
+3. Set `LLM_PROVIDER=groq`.
+4. Run:
+
+```bash
+RUN_LIVE_GROQ_TEST=true GROQ_API_KEY="$GROQ_API_KEY" LLM_PROVIDER=groq \
+  .venv/bin/python -m pytest -q tests/unit/test_agent_production.py::test_live_groq_sql_generation_when_explicitly_enabled
+```
+
+Live Groq calls are disabled unless `RUN_LIVE_GROQ_TEST=true`. The test never prints the API key.
+
 ## Data architecture documentation
 
 - [ERD index](docs/erd/README.md)

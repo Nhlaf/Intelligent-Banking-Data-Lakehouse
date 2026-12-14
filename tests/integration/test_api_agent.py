@@ -36,3 +36,17 @@ def test_sensitive_agent_request_requires_approval() -> None:
     )
     assert response.status_code == 200
     assert response.json()["status"] == "clarify"
+
+
+def test_groq_missing_credential_is_safe(monkeypatch) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    client = TestClient(app)
+    response = client.post(
+        "/api/v1/analytics/ask",
+        json={"question": "Show channel activity"},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["status"] == "clarify"
+    assert payload["provider_status"] == "missing_credentials"

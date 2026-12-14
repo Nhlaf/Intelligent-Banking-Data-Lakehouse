@@ -20,3 +20,4 @@ class AskResponse(BaseModel):
     warnings: list[str] = []
     evaluation: dict[str, Any] | None = None
     observability: dict[str, Any] | None = None
+    provider_status: str | None = None

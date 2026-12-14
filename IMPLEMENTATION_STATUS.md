@@ -128,6 +128,9 @@ Status: planned
 - Spark Kafka session configuration now resolves Delta plus `spark-sql-kafka-0-10` connector packages.
 - DeepEval 4.3.7 package imported and its faithfulness/relevancy classes are wired. Groq-backed judge execution is credential-gated by `GROQ_API_KEY` and no live judge call is made in tests.
 - API analytics responses now expose `evaluation` and `observability` fields when present.
+- Groq provider now uses environment-configured credentials, model and timeout; SQL fences are removed and authentication, timeout, missing-key and service failures are classified without exposing credential values.
+- LangGraph now stops immediately for missing/invalid credentials or provider failures instead of retrying unsafe calls.
+- Live Groq request verification is currently blocked: `GROQ_API_KEY` is unset in the environment. Mock, missing-key, invalid-key mapping, timeout mapping and SQL-fence parsing tests are implemented.
 
 - n8n 1.116.2: container and `/healthz` verified; six JSON workflows imported; manual execution results: AI summary, pipeline failure, quality, report approval and unusual-transaction workflows executed successfully. Direct report endpoint returned HTTP 200.
 - dbt: dbt-core 1.9.8 and dbt-duckdb 1.9.4 installed. `dbt build` passed 3 models and 6 tests against the published DuckDB snapshot.
