@@ -120,7 +120,11 @@ def ask(request: AskRequest) -> AskResponse:
     request_id = request.request_id or uuid.uuid4().hex
     graph = build_agent_graph(DATABASE)
     thread_id = request.request_id or request_id
-    from banking_lakehouse.agent.observability import configure_langsmith, safe_trace_config
+    from banking_lakehouse.agent.observability import (
+        configure_langsmith,
+        invoke_with_langsmith,
+        safe_trace_config,
+    )
 
     observability = configure_langsmith(load_settings())
     trace_config = safe_trace_config(thread_id=thread_id)
@@ -131,16 +135,15 @@ def ask(request: AskRequest) -> AskResponse:
         "attempts": 0,
     }
     if observability["status"] == "configured":
-        from langsmith.run_helpers import tracing_context
-
         settings = load_settings()
-        with tracing_context(
-            enabled=True,
+        state = invoke_with_langsmith(
+            graph=graph,
+            invoke_input=invoke_input,
+            invoke_config=trace_config,
             project_name=settings.langsmith_project,
             tags=trace_config["tags"],
             metadata=trace_config["metadata"],
-        ):
-            state = graph.invoke(invoke_input, trace_config)
+        )
     else:
         state = graph.invoke(invoke_input, trace_config)
     snapshot_id = None

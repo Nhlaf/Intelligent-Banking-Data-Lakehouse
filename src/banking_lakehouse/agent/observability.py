@@ -11,9 +11,6 @@ def configure_langsmith(settings: Any | None = None) -> dict:
         settings = load_settings()
 
     tracing = bool(settings.langsmith_tracing)
-    os.environ["LANGSMITH_HIDE_INPUTS"] = "true"
-    os.environ["LANGSMITH_HIDE_OUTPUTS"] = "true"
-
     if not tracing:
         os.environ["LANGSMITH_TRACING"] = "false"
         os.environ["LANGCHAIN_TRACING_V2"] = "false"
@@ -70,3 +67,35 @@ def safe_trace_config(thread_id: str | None = None) -> dict:
             "thread_id": thread_id
         } if thread_id else {},
     }
+
+
+def _redacted_trace_payload(_: Any) -> dict:
+    return {"redacted": True}
+
+
+def invoke_with_langsmith(
+    *,
+    graph: Any,
+    invoke_input: dict,
+    invoke_config: dict,
+    project_name: str,
+    tags: list[str],
+    metadata: dict,
+) -> dict:
+    from langsmith import traceable
+    from langsmith.run_helpers import tracing_context
+
+    @traceable(
+        name="banking-lakehouse-analytics",
+        run_type="chain",
+        project_name=project_name,
+        tags=tags,
+        metadata=metadata,
+        process_inputs=_redacted_trace_payload,
+        process_outputs=_redacted_trace_payload,
+    )
+    def invoke(_invoke_input: dict, _invoke_config: dict) -> dict:
+        with tracing_context(enabled=False):
+            return graph.invoke(_invoke_input, _invoke_config)
+
+    return invoke(invoke_input, invoke_config)

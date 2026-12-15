@@ -1,11 +1,13 @@
-import os
-
 from banking_lakehouse.agent.graph import build_agent_graph
 from banking_lakehouse.agent.nodes import classify_intent
 from banking_lakehouse.agent.providers import MockProvider
 from banking_lakehouse.agent.sql_guard import validate_sql
 from banking_lakehouse.agent.evaluation import deepeval_evaluate, langsmith_status
-from banking_lakehouse.agent.observability import configure_langsmith, safe_trace_config
+from banking_lakehouse.agent.observability import (
+    _redacted_trace_payload,
+    configure_langsmith,
+    safe_trace_config,
+)
 from banking_lakehouse.config import load_settings
 from banking_lakehouse.agent.providers import (
     GroqAuthenticationError,
@@ -13,6 +15,8 @@ from banking_lakehouse.agent.providers import (
     GroqProvider,
     GroqTimeoutError,
 )
+from contextlib import contextmanager
+from unittest.mock import Mock
 import pytest
 
 
@@ -57,8 +61,7 @@ def test_langsmith_configured_status_uses_environment(monkeypatch) -> None:
     monkeypatch.setenv("LANGSMITH_PROJECT", "test-project")
     result = configure_langsmith(load_settings())
     assert result == {"enabled": True, "status": "configured"}
-    assert os.environ["LANGSMITH_HIDE_INPUTS"] == "true"
-    assert os.environ["LANGSMITH_HIDE_OUTPUTS"] == "true"
+    assert _redacted_trace_payload({"question": "private"}) == {"redacted": True}
 
 
 def test_langsmith_trace_metadata_contains_no_sensitive_request_data() -> None:
@@ -72,6 +75,211 @@ def test_langsmith_trace_metadata_contains_no_sensitive_request_data() -> None:
     assert "sql" not in serialized_metadata
 
     assert trace_config["configurable"]["thread_id"] == "safe-thread"
+
+
+def test_invoke_with_langsmith_passes_redaction_processors(monkeypatch) -> None:
+    import langsmith
+
+    captured = {}
+
+    def fake_traceable(**kwargs):
+        captured.update(kwargs)
+        return lambda function: function
+
+    monkeypatch.setattr(langsmith, "traceable", fake_traceable)
+
+    @contextmanager
+    def fake_tracing_context(*, enabled):
+        assert enabled is False
+        yield
+
+    monkeypatch.setattr(
+        "langsmith.run_helpers.tracing_context",
+        fake_tracing_context,
+    )
+
+    graph = Mock()
+    graph.invoke.return_value = {"answer": "original answer"}
+
+    from banking_lakehouse.agent.observability import invoke_with_langsmith
+
+    invoke_with_langsmith(
+        graph=graph,
+        invoke_input={"question": "private question"},
+        invoke_config={"configurable": {"thread_id": "private-thread"}},
+        project_name="banking-lakehouse",
+        tags=["banking-lakehouse"],
+        metadata={"provider": "mock"},
+    )
+
+    assert captured["process_inputs"] is _redacted_trace_payload
+    assert captured["process_outputs"] is _redacted_trace_payload
+    sensitive_input = {
+        "question": "Show top channels",
+        "sql": "SELECT * FROM mart_channel_usage",
+    }
+    sensitive_output = {
+        "sql": "SELECT * FROM mart_channel_usage",
+        "query_results": [{"channel_name": "branch", "gross_volume_cents": 94840660}],
+        "answer": "Branch has the highest gross volume.",
+    }
+    assert captured["process_inputs"](sensitive_input) == {"redacted": True}
+    assert captured["process_outputs"](sensitive_output) == {"redacted": True}
+
+
+def test_invoke_with_langsmith_disables_nested_tracing(monkeypatch) -> None:
+    import langsmith
+
+    monkeypatch.setattr(
+        langsmith,
+        "traceable",
+        lambda **_: lambda function: function,
+    )
+
+    context_calls = []
+
+    @contextmanager
+    def fake_tracing_context(*, enabled):
+        context_calls.append(enabled)
+        yield
+
+    monkeypatch.setattr(
+        "langsmith.run_helpers.tracing_context",
+        fake_tracing_context,
+    )
+
+    graph = Mock()
+    graph.invoke.return_value = {"status": "success"}
+
+    from banking_lakehouse.agent.observability import invoke_with_langsmith
+
+    invoke_with_langsmith(
+        graph=graph,
+        invoke_input={"question": "private question"},
+        invoke_config={"recursion_limit": 8},
+        project_name="banking-lakehouse",
+        tags=[],
+        metadata={},
+    )
+
+    assert context_calls == [False]
+
+
+def test_invoke_with_langsmith_passes_original_input_to_graph(monkeypatch) -> None:
+    import langsmith
+
+    monkeypatch.setattr(
+        langsmith,
+        "traceable",
+        lambda **_: lambda function: function,
+    )
+
+    @contextmanager
+    def fake_tracing_context(*, enabled):
+        assert enabled is False
+        yield
+
+    monkeypatch.setattr(
+        "langsmith.run_helpers.tracing_context",
+        fake_tracing_context,
+    )
+
+    graph = Mock()
+    graph.invoke.return_value = {"status": "success"}
+    invoke_input = {"question": "Show daily trends", "request_id": "test-request"}
+    invoke_config = {"configurable": {"thread_id": "test-request"}}
+
+    from banking_lakehouse.agent.observability import invoke_with_langsmith
+
+    invoke_with_langsmith(
+        graph=graph,
+        invoke_input=invoke_input,
+        invoke_config=invoke_config,
+        project_name="banking-lakehouse",
+        tags=[],
+        metadata={},
+    )
+
+    graph.invoke.assert_called_once_with(invoke_input, invoke_config)
+
+
+def test_invoke_with_langsmith_returns_original_graph_result(monkeypatch) -> None:
+    import langsmith
+
+    monkeypatch.setattr(
+        langsmith,
+        "traceable",
+        lambda **_: lambda function: function,
+    )
+
+    @contextmanager
+    def fake_tracing_context(*, enabled):
+        assert enabled is False
+        yield
+
+    monkeypatch.setattr(
+        "langsmith.run_helpers.tracing_context",
+        fake_tracing_context,
+    )
+
+    original_result = {
+        "status": "success",
+        "answer": "The original answer",
+        "sql": "SELECT * FROM mart_daily_transactions",
+    }
+    graph = Mock()
+    graph.invoke.return_value = original_result
+
+    from banking_lakehouse.agent.observability import invoke_with_langsmith
+
+    returned_result = invoke_with_langsmith(
+        graph=graph,
+        invoke_input={"question": "private question"},
+        invoke_config={"recursion_limit": 8},
+        project_name="banking-lakehouse",
+        tags=[],
+        metadata={},
+    )
+
+    assert returned_result is original_result
+    assert _redacted_trace_payload(original_result) == {"redacted": True}
+
+
+def test_invoke_with_langsmith_propagates_graph_exceptions(monkeypatch) -> None:
+    import langsmith
+
+    monkeypatch.setattr(
+        langsmith,
+        "traceable",
+        lambda **_: lambda function: function,
+    )
+
+    @contextmanager
+    def fake_tracing_context(*, enabled):
+        assert enabled is False
+        yield
+
+    monkeypatch.setattr(
+        "langsmith.run_helpers.tracing_context",
+        fake_tracing_context,
+    )
+
+    graph = Mock()
+    graph.invoke.side_effect = RuntimeError("graph execution failed")
+
+    from banking_lakehouse.agent.observability import invoke_with_langsmith
+
+    with pytest.raises(RuntimeError, match="graph execution failed"):
+        invoke_with_langsmith(
+            graph=graph,
+            invoke_input={"question": "private question"},
+            invoke_config={"recursion_limit": 8},
+            project_name="banking-lakehouse",
+            tags=[],
+            metadata={},
+        )
+
+
 def test_deepeval_metrics_are_blocked_when_groq_key_is_unset(monkeypatch) -> None:
     monkeypatch.setenv("DEEPEVAL_ENABLED", "true")
     monkeypatch.delenv("GROQ_API_KEY", raising=False)

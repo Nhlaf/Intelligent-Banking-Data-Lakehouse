@@ -138,7 +138,7 @@ Status: planned
 - Power BI: CSV exporter implemented and focused test verified `fact_transactions.csv` creation.
 - Groq: configurable `GroqProvider` implemented in mock/live modes; live call is unverified without `GROQ_API_KEY`.
 - DeepEval: offline hooks and safe-disabled tests implemented. Package-enabled evaluation remains unverified.
-- LangSmith: environment-gated tracing implemented and successfully verified with a live trace in the banking-lakehouse project. Input/output privacy redaction still requires verification in the LangSmith dashboard.
+- LangSmith: environment-gated tracing implemented and verified with a live trace in the banking-lakehouse project. The original environment-only hiding configuration was not effective in the dashboard. The implementation now uses SDK input/output processors to replace trace payloads with `{"redacted": true}` and disables nested LangGraph tracing. Live dashboard verification confirmed redacted root inputs and outputs, with no nested child runs visible for the tested API invocation.
 
 ## Configured but runtime-unverified
 

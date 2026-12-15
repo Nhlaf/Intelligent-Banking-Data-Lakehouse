@@ -120,10 +120,14 @@ LANGSMITH_PROJECT=banking-lakehouse
 LANGSMITH_ENDPOINT=
 ```
 
-The API wraps LangGraph invocations with a LangSmith trace context.
-Input/output hiding options are enabled to reduce the exposure of request
-and response data in traces. Verify the actual trace contents in your
-LangSmith dashboard before using this integration with sensitive data.
+The API wraps LangGraph invocations with a single privacy-preserving LangSmith
+trace. Trace inputs and outputs are replaced with `{"redacted": true}` before
+upload. Nested LangGraph tracing is disabled, so questions, generated SQL,
+query results and answers are not included in the verified trace. This was
+confirmed through a live dashboard test: both root inputs and outputs showed
+only the redaction marker, with no nested child runs visible. This verification
+covers the tested API invocation and should not be treated as a guarantee for
+other logging systems or execution paths.
 Traces include application and provider metadata. Missing credentials or
 an unavailable SDK are reported by the API's `observability` field and
 do not prevent the agent from answering.
