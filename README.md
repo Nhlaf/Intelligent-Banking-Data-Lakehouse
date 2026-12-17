@@ -4,6 +4,21 @@ An end-to-end portfolio lakehouse demonstrating synthetic South African banking 
 
 > This repository uses generated demonstration data. It is not a production banking system and does not reconcile a complete ledger or provide financial advice.
 
+## Problem statement and business objectives
+
+Banks need a reproducible, auditable path from raw transactions to governed
+analytics. This project demonstrates that path using synthetic ZAR data:
+
+- preserve source history in Bronze Delta tables;
+- separate validation and quarantine from Gold modelling;
+- publish governed dimensions, facts and aggregates;
+- expose operational metrics and guarded natural-language analytics;
+- demonstrate CDC, SCD2 history and Delta time travel.
+
+The portfolio objectives are engineering reproducibility, data-quality visibility,
+secure SQL execution and clear separation between batch lakehouse processing and
+application/automation consumers.
+
 ## Architecture
 
 ```mermaid
@@ -30,6 +45,63 @@ flowchart LR
 - LangGraph / SQLGlot
 - Docker Compose
 - Faker for deterministic synthetic records
+
+## API endpoints
+
+| Method | Route | Purpose |
+|---|---|---|
+| `GET` | `/health` | Process liveness |
+| `GET` | `/ready` | Published snapshot readiness |
+| `GET` | `/api/v1/overview` | Banking overview KPIs |
+| `GET` | `/api/v1/transactions/trends` | Daily transaction aggregates |
+| `GET` | `/api/v1/customers/segments` | Current customer segment aggregates |
+| `GET` | `/api/v1/loans/summary` | Loan aggregates |
+| `GET` | `/api/v1/quality` | Latest quality metrics |
+| `GET` | `/api/v1/pipeline/runs` | Available Bronze run metadata |
+| `POST` | `/api/v1/analytics/ask` | Guarded LangGraph analytics |
+| `POST` | `/api/v1/reports/generate` | Generate local KPI report |
+
+FastAPI publishes interactive OpenAPI documentation at `/docs`.
+
+## Docker
+
+After dependencies/data are available:
+
+```bash
+docker compose -f compose.yaml config
+DOCKER_BUILDKIT=0 docker compose -f compose.yaml up -d --build pipeline api dashboard
+docker compose -f compose.yaml ps
+```
+
+The core Compose services bind API and dashboard ports to loopback. Dashboard
+container settings use `DATA_ROOT=/app/data` and `API_BASE_URL=http://api:8000`.
+
+## Tests
+
+```bash
+.venv/bin/python -m pytest -q
+.venv/bin/python -m ruff check .
+.venv/bin/python -m compileall -q src scripts api dashboard
+git diff --check
+```
+
+Live provider tests remain environment-gated and should not be enabled without
+the corresponding credential.
+
+## Example analytics questions
+
+- "What is the daily transaction trend?"
+- "Which channel has the highest gross transaction volume?"
+- "Summarize outstanding loans by type."
+- "How many current customers are in each segment?"
+
+## Limitations and future improvements
+
+This is a synthetic demonstration, not a reconciled ledger or production banking
+system. Optional live Groq, LangSmith, cloud, n8n, Kafka, Databricks and
+credential-dependent integrations remain environment-gated. Real screenshots
+are not fabricated or committed as evidence; capture them only from a successfully
+started application.
 
 ## Quickstart
 
@@ -135,6 +207,19 @@ do not prevent the agent from answering.
 Do not add LangSmith API keys to `.env` files, source control or Docker images. Use
 local environment variables or a secure secret store. A LangSmith account and paid
 cloud resources are not required to run or test the project.
+
+## Local advanced demonstrations
+
+Run synthetic CDC and SCD2 demonstrations against isolated output directories:
+
+```bash
+.venv/bin/python -m scripts.run_cdc_demo --data-root /tmp/banking-cdc-demo
+.venv/bin/python -m scripts.run_scd2_time_travel_demo --data-root /tmp/banking-scd2-demo
+```
+
+The CDC demo applies INSERT, UPDATE and DELETE events, then shows stale-event
+and replay behavior. The SCD2 demo closes a historical customer version, inserts
+the changed current version and reads the original Delta table version.
 
 ## Data architecture documentation
 

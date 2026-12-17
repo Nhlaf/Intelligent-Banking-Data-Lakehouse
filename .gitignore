@@ -237,3 +237,6 @@ derby.log
 *.duckdb
 *.duckdb.wal
 .docker/wheelhouse/
+
+# Generated CDC Delta tables
+data/cdc/

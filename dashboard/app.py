@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import json
+import os
+import urllib.error
+import urllib.request
 
 import duckdb
 import streamlit as st
@@ -87,8 +90,32 @@ with tab_quality:
 
 with tab_ai:
     question = st.text_input("Ask about transaction trends, channels or loans")
-    if st.button("Ask"):
-        st.info("Start the FastAPI service and POST to /api/v1/analytics/ask.")
+    if st.button("Ask", type="primary"):
+        if not question.strip():
+            st.warning("Enter a question before submitting.")
+            st.stop()
+        api_base_url = os.getenv("API_BASE_URL", SETTINGS.api_base_url).rstrip("/")
+        request = urllib.request.Request(
+            f"{api_base_url}/api/v1/analytics/ask",
+            data=json.dumps({"question": question}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            st.success(payload.get("answer", "No answer returned"))
+            if payload.get("sql"):
+                st.code(payload["sql"], language="sql")
+            if payload.get("aggregate_rows"):
+                st.dataframe(payload["aggregate_rows"], use_container_width=True)
+            if payload.get("warnings"):
+                st.warning("\n".join(payload["warnings"]))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")
+            st.error(f"Analytics API returned HTTP {exc.code}: {detail}")
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            st.error(f"Unable to reach the analytics API: {exc}")
 
 with tab_architecture:
     st.subheader("Implemented warehouse star schema")

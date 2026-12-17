@@ -2,6 +2,19 @@
 
 ## 1. Master instructions for the coding agent
 
+## Implementation reconciliation (2026-12-17)
+
+The repository contains a substantial implemented core and several optional
+integrations. CDC and isolated SCD2/time-travel demonstrations are present.
+Dashboard AI now invokes the API rather than only displaying setup guidance.
+This reconciliation is not a claim that every optional external integration or
+containerized smoke test is runtime-verified.
+
+Remaining acceptance work should be tracked as: complete broad repository
+verification, container startup/smoke testing where the Docker environment
+permits, live credential-gated providers only with explicit user credentials,
+and documentation screenshots only from real application runs.
+
 Act as a senior data engineer, AI engineer and solution architect. Implement this specification in the current VS Code workspace. Build working software, not merely examples or empty scaffolding. Inspect existing files first and preserve unrelated work. Use small coherent implementation phases, execute tests after each phase, fix failures and maintain `IMPLEMENTATION_STATUS.md` with completed tasks, commands, actual test results, blockers and next actions. Continue autonomously through locally executable phases; ask before paid cloud provisioning, credential use, external notifications, destructive changes or public publication. Never fabricate test results, screenshots, deployment evidence or integrations. Do not commit secrets or generated datasets. Do not push without permission.
 
 **Goal:** deliver a reproducible portfolio application demonstrating genuine Spark/Delta Lake processing, dimensional modelling, SQL analytics, LangGraph orchestration and n8n automation. Use synthetic South African banking data (ZAR). This is a demonstration, not a production banking system.

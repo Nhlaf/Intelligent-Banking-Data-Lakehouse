@@ -40,6 +40,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.dashboard
+    environment:
+      DATA_ROOT: /app/data
+      API_BASE_URL: http://api:8000
     ports:
       - "127.0.0.1:8501:8501"
     volumes:

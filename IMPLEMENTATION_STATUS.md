@@ -153,3 +153,39 @@ Status: planned
 - Start FastAPI and Streamlit using the README commands.
 - Optionally provide credentials only if live Groq, n8n notifications or cloud deployment are requested.
 - No administrator action or paid cloud resource is required for the core application.
+
+## Continuation audit - 2026-12-17
+
+The working tree was audited with pre-existing uncommitted CDC/SCD2 changes
+preserved. The repository baseline passed 47 tests with 1 live Groq test
+explicitly skipped; Ruff, compilation and `git diff --check` passed.
+
+Verified in this continuation:
+- Docker Compose configuration validated successfully.
+- The synthetic CDC CLI ran successfully against `/tmp/banking-cdc-a65a65cd`,
+  applying 3 events and preserving 2 active and 1 deleted tombstone row.
+- A dedicated isolated SCD2/Delta time-travel CLI was added and verified:
+  `/tmp/banking-scd2-a65a65cd` produced 1 closed Retail version and 1 current
+  Premium version, and time travel read the original Retail/current-at-v0
+  snapshot.
+
+Remaining work is broader than this continuation stage and must be reconciled
+against the repository's existing implementation. No live Groq, LangSmith,
+cloud, paid-service or credential-dependent result is claimed. Docker Compose
+configuration validation does not constitute container startup or integration
+smoke-test verification.
+
+## Continuation audit - 2026-12-17 (API/dashboard stage)
+
+- Dashboard AI tab now calls `POST /api/v1/analytics/ask` through
+  `API_BASE_URL`, validates empty questions and renders answer, SQL, rows and
+  warnings or actionable API errors.
+- Dashboard Compose configuration now sets `DATA_ROOT=/app/data` and
+  `API_BASE_URL=http://api:8000`.
+- README and architecture documentation were expanded for problem/business
+  objectives, API routes, Docker, tests, analytics examples and limitations.
+- Focused dashboard and Compose static checks passed.
+- Docker daemon is available. Default BuildKit `compose build` hit a transient
+  BuildKit snapshot-parent error. A classic-builder retry built the dashboard
+  image but was stopped after it remained active too long; remaining core
+  pipeline/API image builds and container startup smoke tests are not claimed.
